@@ -124,7 +124,15 @@ def main(args):
                 pairs=match_views(views)
                 for a_path,b_path,pa,pb in pairs:
                     print(f'Feature overlap: {a_path.name} / {b_path.name}: {len(pa)} inliers',flush=True)
-                print(f'Geometrically screened photo pairs: {len(pairs)}; camera alignment pending',flush=True)
+                print(f'Geometrically screened photo pairs: {len(pairs)}',flush=True)
+                from camera_alignment import triangulate_pair
+                aligned=0
+                for a_path,b_path,pa,pb in pairs:
+                    pose=triangulate_pair(a_path,b_path,pa,pb)
+                    if pose is not None:
+                        aligned+=1
+                        print(f'Approximate relative pose: {a_path.name} / {b_path.name}: {len(pose[2])} triangulated points',flush=True)
+                print(f'Accepted relative camera pairs: {aligned}; global alignment and mesh fusion pending',flush=True)
             except Exception as exc:
                 print(f'Feature matching unavailable: {exc}',flush=True)
         started=time.monotonic()
