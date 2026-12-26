@@ -121,3 +121,5 @@ def job_comparison(key):
     path=job['root']/'comparison.json'
     if not path.is_file(): return 'Waiting for comparison',404
     return send_file(path,mimetype='application/json',max_age=0)
+
+if __name__=='__main__': main()
