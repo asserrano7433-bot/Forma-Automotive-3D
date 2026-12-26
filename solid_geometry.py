@@ -3,6 +3,10 @@ import trimesh
 import numpy as np
 
 def solid_scene(scene):
+    try:
+        import networkx
+    except ImportError as exc:
+        raise ValueError('Mesh connectivity requires NetworkX. Install networkx>=3.4,<4 in the Forma environment.') from exc
     parts=[]
     for node in scene.graph.nodes_geometry:
         transform,name=scene.graph[node]
@@ -14,7 +18,7 @@ def solid_scene(scene):
         mesh.merge_vertices()
         mesh.update_faces(mesh.nondegenerate_faces() & mesh.unique_faces())
         mesh.remove_unreferenced_vertices()
-        for part in mesh.split(only_watertight=False):
+        for part in mesh.split(only_watertight=False,engine='networkx'):
             trimesh.repair.fix_winding(part)
             trimesh.repair.fill_holes(part)
             trimesh.repair.fix_normals(part)

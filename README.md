@@ -1,4 +1,5 @@
-# Forma V4 dev1 — Reference fitting prototype
+# V4 dev2 connectivity hotfix
+NetworkX is installed as a core dependency and explicitly selected for solid mesh splitting. Fixes missing graph engine errors in Python 3.13 environments.\n\n# Forma V4 dev1 — Reference fitting prototype
 Geometry-only GUI enables bounded orthographic silhouette fitting for transparent foreground images. Ordinary opaque photos skip fitting; no automatic segmentation or semantic automotive landmarks yet. Optional --depth-map records relative depth range only, not depth-driven deformation. Eight candidate views and bounded horizontal scaling; accepted only on improved approximate silhouette IoU and closed volume. No calibrated camera or hidden-surface guarantee. Existing preview and export retained.\n\n# Dev8 live geometry preview
 The build window shows real sampled mesh geometry after backend extraction and updates after solid repair. No invented intermediate mesh; neural inference remains opaque until extraction. Automatic output names use +, +2, etc. No extra dependencies.
 
