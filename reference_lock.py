@@ -25,11 +25,21 @@ def landmarks(mask):
 def raster(vertices,faces,shape,angle,stretch=1.):
     h,w=shape
     c,s=np.cos(angle),np.sin(angle)
-    v=vertices-vertices.mean(axis=0)
+    v=vertices-(vertices.min(axis=0)+vertices.max(axis=0))/2
     x=(v[:,0]*c+v[:,2]*s)*stretch
     y=-v[:,1]
     scale=min((w-4)/max(np.ptp(x),1e-9),(h-4)/max(np.ptp(y),1e-9))
+    x=x-(x.min()+x.max())/2
+    y=y-(y.min()+y.max())/2
     xy=np.column_stack((x*scale+(w-1)/2,y*scale+(h-1)/2))
+    try:
+        import cv2
+        image=np.zeros((h,w),dtype=np.uint8)
+        polygons=np.rint(xy[faces]*16).astype(np.int32)
+        # Separate fills preserve the union of overlapping triangles.
+        for polygon in polygons: cv2.fillConvexPoly(image,polygon,1,shift=4)
+        return image.astype(bool)
+    except ImportError: pass
     image=Image.new('1',(w,h)); draw=ImageDraw.Draw(image)
     for face in faces: draw.polygon([tuple(p) for p in xy[face]],fill=1)
     return np.asarray(image,dtype=bool)

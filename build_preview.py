@@ -19,8 +19,8 @@ def snapshot(scene,path):
         try:
             mesh=mesh.simplify_quadric_decimation(face_count=12000)
         except (ImportError,ValueError,RuntimeError):
-            # Preserve continuity rather than silently punching holes.
-            pass
+            # Preserve the last bounded preview rather than allocating an unbounded snapshot.
+            return
     triangles=mesh.vertices[mesh.faces]
     if not np.isfinite(triangles).all(): return
     path=Path(path); tmp=path.with_suffix('.tmp')

@@ -59,13 +59,13 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
         if inference_source!=source:
             cmd.append('--no-remove-bg')
         try:
-            subprocess.run(cmd,cwd=backend,check=True,env=inference_env(device))
+            subprocess.run(cmd,cwd=backend,check=True,env=inference_env(device),timeout=3600)
         except subprocess.CalledProcessError:
             if device=='cpu': raise
             print(f'{device} backend failed; retrying once on CPU',flush=True)
             shutil.rmtree(Path(tmp)/'0',ignore_errors=True)
             cmd[cmd.index('--device')+1]='cpu'
-            subprocess.run(cmd,cwd=backend,check=True,env=inference_env('cpu'))
+            subprocess.run(cmd,cwd=backend,check=True,env=inference_env('cpu'),timeout=3600)
         print(f'Backend inference and export: {time.monotonic()-inference_started:.1f}s',flush=True)
         result=Path(tmp)/'0'/'mesh.glb'
         scene=trimesh.load(result,force='scene')
@@ -211,4 +211,4 @@ def main(args):
         started=time.monotonic()
         print(reconstruct(a.source,a.out,a.backend,a.python,a.device,a.resolution,a.geometry_only,a.preview_path,a.reference_lock,a.depth_map,a.vehicle))
         print(f'Reconstruction and validation: {time.monotonic()-started:.1f}s',flush=True)
-    except (ValueError,OSError,subprocess.CalledProcessError) as e: p.exit(1,f'Reconstruction failed: {e}\n')
+    except (ValueError,OSError,subprocess.SubprocessError) as e: p.exit(1,f'Reconstruction failed: {e}\n')
