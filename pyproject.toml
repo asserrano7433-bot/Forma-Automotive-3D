@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "forma-automotive-3d"
-version = "4.0.0.dev16"
+version = "4.0.0.dev17"
 description = "Automotive GLB inspection, repair and selective material editing"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -17,4 +17,4 @@ forma-auto = "forma:main"
 forma-material = "material_cli:main"
 forma-gui = "visual:main"
 [tool.setuptools]
-py-modules = ["forma", "materials", "material_cli", "unified", "upgrades", "reconstruction", "easy_setup", "visual", "preview", "oneclick", "ultimate", "fusion", "storage", "export_health", "build_window", "solid_geometry", "build_preview", "reference_lock", "vehicle_type", "volume_repair", "multiview", "feature_matching", "camera_alignment"]
+py-modules = ["forma", "materials", "material_cli", "unified", "upgrades", "reconstruction", "easy_setup", "visual", "preview", "oneclick", "ultimate", "fusion", "storage", "export_health", "build_window", "solid_geometry", "build_preview", "reference_lock", "vehicle_type", "volume_repair", "multiview", "feature_matching", "camera_alignment", "clay_material"]

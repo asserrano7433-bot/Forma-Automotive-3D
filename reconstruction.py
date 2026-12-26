@@ -55,6 +55,8 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
                 n=2
                 while target.exists():
                     target=out.with_name(out.stem+f'-RECOVERY{n}.glb'); n+=1
+                from clay_material import apply_clay
+                apply_clay(recovery)
                 data=recovery.export(file_type='glb')
                 with target.open('xb') as handle: handle.write(data)
                 if preview_path: snapshot(recovery,preview_path)
@@ -68,6 +70,8 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
                 solid,report=refine(solid,mask_from_photo(source),depth,lambda s:snapshot(s,preview_path) if preview_path else None,vehicle=vehicle)
                 print('Reference fit: '+json.dumps(report),flush=True)
             result=Path(tmp)/'solid.glb'
+            from clay_material import apply_clay
+            apply_clay(solid)
             solid.export(str(result))
             if preview_path: snapshot(solid,preview_path)
             checked=trimesh.load(result,force='scene')
