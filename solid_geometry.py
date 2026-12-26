@@ -60,6 +60,9 @@ def solid_scene(scene, allow_open=False):
                     print('Watertight repair: capped small planar boundary loops',flush=True)
                     part=repaired
             if not part.is_volume and not allow_open:
+                from volume_repair import volumetric_repair
+                part=volumetric_repair(part)
+            if not part.is_volume and not allow_open:
                 raise ValueError('Geometry is not a closed positive volume; try another photo or higher resolution')
             parts.append(part)
     if not parts: raise ValueError('No solid geometry')
