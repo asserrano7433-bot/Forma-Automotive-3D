@@ -72,7 +72,7 @@ def refine(scene,mask,depth=None,callback=None,vehicle='unknown'):
             scene=trimesh.Scene(candidate); report.update(status='refined',final_iou=best,scale=factor)
             if callback: callback(scene)
     from local_fit import local_refine
-    candidate,local=local_refine(scene.to_geometry(),mask,angle,raster,iou)
+    candidate,local=local_refine(scene.to_geometry(),mask,angle,raster,iou,callback=(lambda m:callback(trimesh.Scene(m))) if callback else None)
     report['local_fit']=local
     if local['accepted']:
         scene=trimesh.Scene(candidate)
