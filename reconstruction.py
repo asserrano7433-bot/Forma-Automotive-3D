@@ -69,6 +69,7 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
                 with target.open('xb') as handle: handle.write(data)
                 if preview_path: snapshot(recovery,preview_path)
                 raise ValueError(f'Not a validated solid. Recovery mesh saved to {target}') from exc
+            mask=None
             baseline=solid.copy()
             if reference_lock:
                 import json
@@ -100,12 +101,19 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
                 quality=inspect_quality(checked)
                 print(f'Precision export audit ({label}): '+json.dumps(quality),flush=True)
                 if quality['closed_volume_pass'] and all(isinstance(g,trimesh.Trimesh) and g.is_volume for g in checked.geometry.values()):
+                    if reference_lock:
+                        from reference_lock import silhouette_audit
+                        score=silhouette_audit(checked,mask)
+                        print(f'Final silhouette audit ({label}): {score}',flush=True)
+                        if score is None or score<.85:
+                            print('Silhouette quality gate failed (required IoU 0.85)',flush=True)
+                            continue
                     print(f'Accepted geometry checkpoint: {label}',flush=True)
                     if preview_path: snapshot(checked,preview_path)
                     break
                 print(f'Checkpoint {label} rejected; trying previous geometry',flush=True)
             else:
-                raise ValueError('All geometry checkpoints failed integrity audit')
+                raise ValueError('No checkpoint passed required geometry and reference silhouette checks; try additional photographs or higher resolution')
             del checked,aligned,baseline
             del solid
         del scene

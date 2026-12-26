@@ -83,3 +83,21 @@ def refine(scene,mask,depth=None,callback=None,vehicle='unknown'):
     report['excess_fraction']=float(np.count_nonzero(projected & ~mask)/max(1,np.count_nonzero(projected)))
     report['comparison_mask']=np.where(mask & projected,1,np.where(mask,2,np.where(projected,3,0))).tolist()
     return scene,report
+
+def silhouette_audit(scene,mask):
+    """Recompute outline agreement on the actual exported geometry."""
+    if mask is None or not mask.any() or mask.all(): return None
+    y,x=np.where(mask)
+    mask=mask[y.min():y.max()+1,x.min():x.max()+1]
+    mask=np.asarray(Image.fromarray(mask).resize((max(8,round(88*mask.shape[1]/max(mask.shape))),max(8,round(88*mask.shape[0]/max(mask.shape)))),Image.Resampling.NEAREST))
+    mask=np.pad(mask,2)
+    mesh=scene.to_geometry()
+    if not isinstance(mesh,trimesh.Trimesh) or not len(mesh.faces): return None
+    if len(mesh.faces)>30000:
+        try: mesh=mesh.simplify_quadric_decimation(face_count=30000)
+        except (ImportError,ValueError,RuntimeError): return None
+    score,angle=max((iou(mask,raster(mesh.vertices,mesh.faces,mask.shape,a)),a) for a in np.arange(16)*np.pi/8)
+    for a in angle+np.linspace(-np.pi/8,np.pi/8,9):
+        s=iou(mask,raster(mesh.vertices,mesh.faces,mask.shape,a))
+        if s>score: score,angle=s,a
+    return float(score)
