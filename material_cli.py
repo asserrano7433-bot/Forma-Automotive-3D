@@ -1,5 +1,6 @@
 import argparse
 from pathlib import Path
+import PIL  # Required to prevent silent GLB texture loss.
 import trimesh
 from materials import apply_preset, PRESETS
 

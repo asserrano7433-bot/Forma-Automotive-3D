@@ -1,5 +1,5 @@
 """Guided installation of a separate TripoSR environment."""
-import argparse, os, shutil, subprocess, sys, platform
+import argparse, os, shutil, subprocess, sys, platform, tempfile, time
 from pathlib import Path
 
 def backend_path():
@@ -11,13 +11,60 @@ def backend_python(root):
 def run(cmd, **kw):
     subprocess.run([str(x) for x in cmd], check=True, **kw)
 
-def setup(python=None):
-    root=backend_path(); exe=backend_python(root)
-    if not shutil.which('git'): raise ValueError('Install Git first.')
+def weights(exe, root):
+    print('Checking cached AI model…', flush=True)
+    code = "from huggingface_hub import hf_hub_download; import sys; [hf_hub_download('stabilityai/TripoSR', f, local_files_only=sys.argv[1]=='offline') for f in ('config.yaml','model.ckpt')]"
+    cmd=[exe,'-c',code,'offline']
+    if subprocess.run(list(map(str,cmd)),cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode == 0:
+        return
+    if os.environ.get('HF_HUB_OFFLINE')=='1': raise ValueError('AI model is not cached; connect to the internet for first setup.')
+    print('Downloading AI resources automatically…',flush=True)
+    for attempt in range(3):
+        try: run([exe,'-c',code,'online'],cwd=root); return
+        except subprocess.CalledProcessError:
+            if attempt==2: raise
+            time.sleep(2**attempt)
+
+def healthy(root, exe):
+    if not exe.is_file() or not (root/'run.py').is_file(): return False
+    try:
+        return subprocess.run([str(exe),'-c','import sys; assert sys.version_info[:2]==(3,11); import torch, torchmcubes, huggingface_hub, rembg'],cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=90).returncode==0 and subprocess.run([str(exe),str(root/'run.py'),'--help'],cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=90).returncode==0
+    except (OSError,subprocess.TimeoutExpired): return False
+
+def ensure_ready(root, exe):
+    if not healthy(root,exe): setup(root=root)
+    else: weights(exe,root)
+
+def free_space(root):
+    parent=root
+    while not parent.exists(): parent=parent.parent
+    return shutil.disk_usage(parent).free
+
+def memory_bytes():
+    try:
+        if platform.system()=='Darwin': return int(subprocess.check_output(['sysctl','-n','hw.memsize']))
+        return os.sysconf('SC_PHYS_PAGES')*os.sysconf('SC_PAGE_SIZE')
+    except (OSError,ValueError,AttributeError,subprocess.SubprocessError): return None
+
+def auto_resolution():
+    ram=memory_bytes()
+    return 64 if ram is None or ram < 8*1024**3 else 128 if ram < 16*1024**3 else 256
+
+def setup(python=None, root=None):
+    root=root or backend_path(); exe=backend_python(root)
+    if free_space(root)<5*1024**3: raise ValueError('Free at least 5 GiB before AI setup.')
+    if not (root/'run.py').is_file() and not shutil.which('git'): raise ValueError('Install Git first.')
+    if exe.exists():
+        try: compatible=subprocess.run([str(exe),'-c','import sys; assert sys.version_info[:2]==(3,11)'],timeout=30).returncode==0
+        except (OSError,subprocess.TimeoutExpired): compatible=False
+        if not compatible:
+            backup=root/('.venv.backup-'+str(time.time_ns())); (root/'.venv').rename(backup)
     if python is None:
         python=shutil.which('python3.11') or (sys.executable if sys.version_info[:2]==(3,11) else None)
         if python is None and os.name=='nt' and shutil.which('py'): python=['py','-3.11']
-    if not python: raise ValueError('Python 3.11 required. On Mac: brew install python@3.11. On Windows: install Python 3.11 from python.org.')
+    if not python and not exe.exists() and platform.system()=='Darwin' and shutil.which('brew'):
+        run(['brew','install','python@3.11']); python=shutil.which('python3.11')
+    if not python and not exe.exists(): raise ValueError('Python 3.11 required. On Mac: brew install python@3.11. On Windows: install Python 3.11 from python.org.')
     cmd=python if isinstance(python,list) else [python]
     if not (root/'run.py').is_file():
         if root.exists(): raise ValueError(f'{root} exists but is not a TripoSR checkout.')
@@ -25,9 +72,13 @@ def setup(python=None):
     if not exe.exists(): run(cmd+['-m','venv',root/'.venv'])
     run([exe,'-m','pip','install','--upgrade','pip','setuptools','wheel'])
     run([exe,'-m','pip','install','torch','torchvision'])
-    run([exe,'-m','pip','install','-r',root/'requirements.txt'],cwd=root)
-    run([exe,root/'run.py','--help'],cwd=root)
-    print('Backend CLI verified. Model weights download on first reconstruction; inference not yet tested.')
+    run([exe,'-m','pip','install','cmake>=3.24','ninja','scikit-build-core','pybind11','packaging'])
+    if platform.system()=='Darwin' and shutil.which('brew'):
+        run(['brew','install','libomp'])
+    run([exe,'-m','pip','install','--no-build-isolation','-r',root/'requirements.txt'],cwd=root)
+    if not healthy(root,exe): raise ValueError('AI dependency validation failed. See setup log.')
+    weights(exe,root)
+    print('AI resources ready. Inference not yet tested.',flush=True)
 
 def main(args):
     p=argparse.ArgumentParser(prog='forma setup'); p.add_argument('--python'); p.add_argument('--yes',action='store_true'); a=p.parse_args(args)
