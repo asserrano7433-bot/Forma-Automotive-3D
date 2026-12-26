@@ -106,6 +106,18 @@ def main(args):
             views=select_views([a.source,*a.reference_photo])
             print(f'{len(views)} unique reference photos; selecting sharpest primary view. Multi-view fusion not yet enabled.',flush=True)
             a.source=str(views[0])
+            try:
+                from multiview import identify_views, primary_view
+                classified=identify_views(views)
+                for path,view in classified: print(f'Reference viewpoint: {path.name}: {view}',flush=True)
+                a.source=str(primary_view(classified))
+                missing=set(('front','rear','left side','right side','top'))-{view for _,view in classified}
+                print('Unconfirmed direct views: '+', '.join(sorted(missing)),flush=True)
+            except Exception as exc:
+                print(f'Viewpoint recognition unavailable: {exc}',flush=True)
+            finally:
+                import gc
+                gc.collect()
             print(f'Primary reference: {a.source}',flush=True)
         started=time.monotonic()
         print(reconstruct(a.source,a.out,a.backend,a.python,a.device,a.resolution,a.geometry_only,a.preview_path,a.reference_lock,a.depth_map,a.vehicle))
