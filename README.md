@@ -159,3 +159,6 @@ Choose a photo and click Generate. The default backend is prepared automatically
 ## Precision Automotive Edition
 
 See [precision quality target](PRECISION_TARGET.md) for acceptance criteria and current limitations.
+
+### Local browser prototype
+Install the `web` extra, run `forma-web`, then open http://127.0.0.1:8765. This is a local development interface, not a public or mobile-hosted service. Do not expose it to the internet. Native apps, authenticated remote jobs and multi-view fusion are pending.
