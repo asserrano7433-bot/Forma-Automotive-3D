@@ -59,17 +59,15 @@ def refine(scene,mask,depth=None,callback=None,vehicle='unknown'):
     # Limit runtime: skip expensive meshes rather than use incomplete triangle coverage.
     if len(mesh.faces)>60000: return scene,{'status':'skipped: mesh exceeds fitting budget'}
     v=np.asarray(mesh.vertices); faces=mesh.faces
-    angles=np.arange(16)*np.pi/8
-    baseline,angle=max((iou(mask,raster(v,faces,mask.shape,a)),a) for a in angles)
-    for a in angle+np.linspace(-np.pi/8,np.pi/8,9):
-        score=iou(mask,raster(v,faces,mask.shape,a))
-        if score>baseline: baseline,angle=score,a
+    baseline,angle,pitch=camera_search(v,faces,mask)
+    def fitted_raster(vertices,faces,shape,angle,stretch=1.):
+        return raster(vertices,faces,shape,angle,stretch,pitch)
     best=baseline; factor=1.
     from vehicle_type import scale_candidates
     for k in scale_candidates(vehicle):
-        score=iou(mask,raster(v,faces,mask.shape,angle,k))
+        score=iou(mask,fitted_raster(v,faces,mask.shape,angle,k))
         if score>best+0.005: best,factor=score,k
-    report={'status':'unchanged','baseline_iou':baseline,'final_iou':baseline,'landmarks':landmarks(mask),'depth_used':False,'yaw_degrees':float(np.degrees(angle)%360)}
+    report={'status':'unchanged','baseline_iou':baseline,'final_iou':baseline,'landmarks':landmarks(mask),'depth_used':False,'yaw_degrees':float(np.degrees(angle)%360),'pitch_degrees':float(np.degrees(pitch))}
     # Depth is diagnostic only until a calibrated visibility/depth renderer exists.
     if depth is not None:
         d=np.asarray(depth)
@@ -83,13 +81,15 @@ def refine(scene,mask,depth=None,callback=None,vehicle='unknown'):
             scene=trimesh.Scene(candidate); report.update(status='refined',final_iou=best,scale=factor)
             if callback: callback(scene)
     from local_fit import local_refine
-    candidate,local=local_refine(scene.to_geometry(),mask,angle,raster,iou,callback=(lambda m:callback(trimesh.Scene(m))) if callback else None)
+    candidate,local=local_refine(scene.to_geometry(),mask,angle,fitted_raster,iou,callback=(lambda m:callback(trimesh.Scene(m))) if callback else None,pitch=pitch)
     report['local_fit']=local
     if local['accepted']:
         scene=trimesh.Scene(candidate)
         report.update(status='locally refined',final_iou=local['final_iou'])
         if callback: callback(scene)
-    projected=raster(np.asarray(scene.to_geometry().vertices),scene.to_geometry().faces,mask.shape,angle)
+    combined=scene.to_geometry()
+    projected=fitted_raster(combined.vertices,combined.faces,mask.shape,angle)
+    report['final_iou']=iou(mask,projected)
     report['missing_fraction']=float(np.count_nonzero(mask & ~projected)/max(1,np.count_nonzero(mask)))
     report['excess_fraction']=float(np.count_nonzero(projected & ~mask)/max(1,np.count_nonzero(projected)))
     report['comparison_mask']=np.where(mask & projected,1,np.where(mask,2,np.where(projected,3,0))).tolist()

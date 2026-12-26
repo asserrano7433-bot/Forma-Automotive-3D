@@ -1,14 +1,14 @@
 """Bounded smooth regional silhouette fitting, not semantic part reconstruction."""
 import numpy as np
 
-def local_refine(mesh,mask,angle,raster,iou,callback=None):
+def local_refine(mesh,mask,angle,raster,iou,callback=None,pitch=0.):
     score=iou(mask,raster(mesh.vertices,mesh.faces,mask.shape,angle))
     report=dict(accepted=0,initial_iou=score,final_iou=score)
     if len(mesh.faces)>30000 or not mesh.is_volume: return mesh,report
     original=mesh.copy(); current=mesh.copy()
     extent=max(float(np.ptp(original.vertices,axis=0).max()),1e-9)
     axis=np.array([np.cos(angle),0,np.sin(angle)])
-    vertical=np.array([0.,1.,0.])
+    vertical=np.array([np.sin(angle)*np.sin(pitch),np.cos(pitch),-np.cos(angle)*np.sin(pitch)])
     report['passes']=[]
     for step in (.008,.004,.002):
         if score>=.95: break
