@@ -1,5 +1,6 @@
 import argparse, json, pathlib
 import numpy as np
+import PIL  # Required to prevent silent GLB texture loss.
 import trimesh
 
 def inspect(scene):

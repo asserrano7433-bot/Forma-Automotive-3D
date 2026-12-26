@@ -84,3 +84,6 @@ forma reconstruct truck.jpg --backend ~/TripoSR --python ~/TripoSR/.venv/bin/pyt
 ```
 
 CPU is the conservative default; speed and memory on 8 GB Macs are unverified. CUDA and MPS are optional and depend on backend support. Single-view hidden surfaces are inferred. No guaranteed paint fidelity. Multi-view reconstruction and native mobile inference are not implemented. Adapter tests use a simulated backend, not actual AI inference.
+
+## V2.8 automatic setup
+Choose a photo and click Generate. The default backend is prepared automatically, including cached model resources. First use requires internet and substantial storage. Existing Python 3.11 environments are reused. macOS Homebrew can supply Python and libomp; Git and system compiler tools remain prerequisites. CPU inference is the default. No real inference or macOS build has been validated for this release.
