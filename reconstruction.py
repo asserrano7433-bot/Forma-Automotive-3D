@@ -69,6 +69,7 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
                 with target.open('xb') as handle: handle.write(data)
                 if preview_path: snapshot(recovery,preview_path)
                 raise ValueError(f'Not a validated solid. Recovery mesh saved to {target}') from exc
+            baseline=solid.copy()
             if reference_lock:
                 import json
                 import numpy as np
@@ -80,23 +81,28 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
                 print('Reference foreground mask: '+('available' if mask is not None else 'unavailable'),flush=True)
                 solid,report=refine(solid,mask,depth,lambda s:snapshot(s,preview_path) if preview_path else None,vehicle=vehicle)
                 print('Reference fit: '+json.dumps(report),flush=True)
+            aligned=solid.copy()
             result=Path(tmp)/'solid.glb'
             from surface_refine import refine_scene
             print('Refining surfaces with sharp-edge protection',flush=True)
             solid=refine_scene(solid)
             from clay_material import apply_clay
-            apply_clay(solid)
-            solid.export(str(result))
-            if preview_path: snapshot(solid,preview_path)
-            checked=trimesh.load(result,force='scene')
-            if not checked.geometry or not all(isinstance(g,trimesh.Trimesh) and g.is_volume for g in checked.geometry.values()):
-                raise ValueError('Exported GLB did not preserve closed volumes')
             from quality_report import inspect_quality
             import json
-            quality=inspect_quality(checked)
-            print('Precision export audit: '+json.dumps(quality),flush=True)
-            if not quality['closed_volume_pass']: raise ValueError('Precision export integrity audit failed')
-            del checked
+            for label,candidate in [('refined',solid),('reference-aligned',aligned),('baseline',baseline)]:
+                apply_clay(candidate)
+                candidate.export(str(result))
+                checked=trimesh.load(result,force='scene')
+                quality=inspect_quality(checked)
+                print(f'Precision export audit ({label}): '+json.dumps(quality),flush=True)
+                if quality['closed_volume_pass'] and all(isinstance(g,trimesh.Trimesh) and g.is_volume for g in checked.geometry.values()):
+                    print(f'Accepted geometry checkpoint: {label}',flush=True)
+                    if preview_path: snapshot(checked,preview_path)
+                    break
+                print(f'Checkpoint {label} rejected; trying previous geometry',flush=True)
+            else:
+                raise ValueError('All geometry checkpoints failed integrity audit')
+            del checked,aligned,baseline
             del solid
         del scene
         created=False
