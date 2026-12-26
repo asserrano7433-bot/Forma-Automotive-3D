@@ -33,7 +33,15 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
     else: print(f'Vehicle type: {vehicle}',flush=True)
     with tempfile.TemporaryDirectory() as tmp:
         inference_started=time.monotonic()
-        subprocess.run([python,str(backend/'run.py'),str(source),'--device',device,'--output-dir',tmp,'--mc-resolution',str(resolution),'--model-save-format','glb'],cwd=backend,check=True,env=inference_env(device))
+        cmd=[python,str(backend/'run.py'),str(source),'--device',device,'--output-dir',tmp,'--mc-resolution',str(resolution),'--model-save-format','glb']
+        try:
+            subprocess.run(cmd,cwd=backend,check=True,env=inference_env(device))
+        except subprocess.CalledProcessError:
+            if device=='cpu': raise
+            print(f'{device} backend failed; retrying once on CPU',flush=True)
+            shutil.rmtree(Path(tmp)/'0',ignore_errors=True)
+            cmd[cmd.index('--device')+1]='cpu'
+            subprocess.run(cmd,cwd=backend,check=True,env=inference_env('cpu'))
         print(f'Backend inference and export: {time.monotonic()-inference_started:.1f}s',flush=True)
         result=Path(tmp)/'0'/'mesh.glb'
         scene=trimesh.load(result,force='scene')
@@ -99,7 +107,7 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
     return out
 
 def main(args):
-    p=argparse.ArgumentParser(prog='forma reconstruct'); p.add_argument('source'); p.add_argument('--out'); p.add_argument('--reference-photo',action='append',default=[]); p.add_argument('--backend',default=os.environ.get('FORMA_TRIPOSR','~/TripoSR')); p.add_argument('--python'); p.add_argument('--device',choices=['cpu','cuda','mps'],default='cpu'); p.add_argument('--resolution',type=int,choices=[64,128,256],default=None); p.add_argument('--geometry-only',action='store_true'); p.add_argument('--preview-path'); p.add_argument('--reference-lock',action='store_true'); p.add_argument('--depth-map'); from vehicle_type import TYPES; p.add_argument('--vehicle',choices=('auto','unknown',*TYPES),default='auto'); a=p.parse_args(args)
+    p=argparse.ArgumentParser(prog='forma reconstruct'); p.add_argument('source'); p.add_argument('--out'); p.add_argument('--reference-photo',action='append',default=[]); p.add_argument('--backend',default=os.environ.get('FORMA_TRIPOSR','~/TripoSR')); p.add_argument('--python'); p.add_argument('--device',choices=['auto','cpu','cuda','mps'],default='auto'); p.add_argument('--resolution',type=int,choices=[64,128,256],default=None); p.add_argument('--geometry-only',action='store_true'); p.add_argument('--preview-path'); p.add_argument('--reference-lock',action='store_true'); p.add_argument('--depth-map'); from vehicle_type import TYPES; p.add_argument('--vehicle',choices=('auto','unknown',*TYPES),default='auto'); a=p.parse_args(args)
     from easy_setup import backend_python, ensure_ready, auto_resolution
     exe=backend_python(Path(a.backend).expanduser())
     a.python=a.python or (str(exe) if exe.is_file() else sys.executable)
@@ -153,6 +161,10 @@ def main(args):
                 print(f'Accepted relative camera pairs: {aligned}; global alignment and mesh fusion pending',flush=True)
             except Exception as exc:
                 print(f'Feature matching unavailable: {exc}',flush=True)
+        from device_select import select_device
+        requested=a.device
+        a.device=select_device(requested,a.python,Path(a.backend).expanduser())
+        print(f'Reconstruction device: {a.device}',flush=True)
         started=time.monotonic()
         print(reconstruct(a.source,a.out,a.backend,a.python,a.device,a.resolution,a.geometry_only,a.preview_path,a.reference_lock,a.depth_map,a.vehicle))
         print(f'Reconstruction and validation: {time.monotonic()-started:.1f}s',flush=True)
