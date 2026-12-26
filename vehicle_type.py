@@ -5,10 +5,11 @@ def classify(path):
     from PIL import Image,ImageOps
     import torch
     from transformers import CLIPModel,CLIPProcessor
-    from storage import configure_cache
+    from storage import configure_cache, preflight
     configure_cache()
+    preflight(800*1024**2)
     processor=CLIPProcessor.from_pretrained(MODEL)
-    model=CLIPModel.from_pretrained(MODEL).eval()
+    model=CLIPModel.from_pretrained(MODEL,use_safetensors=True).eval()
     labels=(*TYPES,'other object')
     with Image.open(path) as im:
         image=ImageOps.exif_transpose(im).convert('RGB'); image.thumbnail((512,512))

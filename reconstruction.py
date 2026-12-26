@@ -12,7 +12,7 @@ def inference_env(device):
     env['PYTHONUNBUFFERED']='1'
     return env
 
-def reconstruct(source, out, backend, python=sys.executable, device='cpu', resolution=128, geometry_only=False, preview_path=None, reference_lock=False, depth_path=None, vehicle='unknown'):
+def reconstruct(source, out, backend, python=sys.executable, device='cpu', resolution=128, geometry_only=False, preview_path=None, reference_lock=False, depth_path=None, vehicle='auto'):
     source, out, backend = map(lambda p: Path(p).expanduser().resolve(), (source,out,backend))
     if not source.is_file() or source.suffix.lower() not in ('.png','.jpg','.jpeg','.webp'):
         raise ValueError('Supply one PNG, JPEG or WebP photo')
@@ -22,6 +22,7 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
         raise ValueError('Provide an installed TripoSR checkout with --backend')
     if vehicle=='auto':
         import gc
+        print('Preparing automatic vehicle recognition',flush=True)
         try:
             from vehicle_type import classify
             vehicle,score=classify(source)
@@ -81,7 +82,7 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
     return out
 
 def main(args):
-    p=argparse.ArgumentParser(prog='forma reconstruct'); p.add_argument('source'); p.add_argument('--out'); p.add_argument('--backend',default=os.environ.get('FORMA_TRIPOSR','~/TripoSR')); p.add_argument('--python'); p.add_argument('--device',choices=['cpu','cuda','mps'],default='cpu'); p.add_argument('--resolution',type=int,choices=[64,128,256],default=None); p.add_argument('--geometry-only',action='store_true'); p.add_argument('--preview-path'); p.add_argument('--reference-lock',action='store_true'); p.add_argument('--depth-map'); from vehicle_type import TYPES; p.add_argument('--vehicle',choices=('auto','unknown',*TYPES),default='unknown'); a=p.parse_args(args)
+    p=argparse.ArgumentParser(prog='forma reconstruct'); p.add_argument('source'); p.add_argument('--out'); p.add_argument('--backend',default=os.environ.get('FORMA_TRIPOSR','~/TripoSR')); p.add_argument('--python'); p.add_argument('--device',choices=['cpu','cuda','mps'],default='cpu'); p.add_argument('--resolution',type=int,choices=[64,128,256],default=None); p.add_argument('--geometry-only',action='store_true'); p.add_argument('--preview-path'); p.add_argument('--reference-lock',action='store_true'); p.add_argument('--depth-map'); from vehicle_type import TYPES; p.add_argument('--vehicle',choices=('auto','unknown',*TYPES),default='auto'); a=p.parse_args(args)
     from easy_setup import backend_python, ensure_ready, auto_resolution
     exe=backend_python(Path(a.backend).expanduser())
     a.python=a.python or (str(exe) if exe.is_file() else sys.executable)

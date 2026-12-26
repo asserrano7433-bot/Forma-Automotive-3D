@@ -2,7 +2,7 @@
 import sys, subprocess, threading, queue
 from pathlib import Path
 
-def command(action, source='', output='', quality='Balanced', geometry_only=False, vehicle='unknown'):
+def command(action, source='', output='', quality='Balanced', geometry_only=False, vehicle='auto'):
     base=[sys.executable,'-m','unified']
     if action=='setup': return base+['setup','--yes']
     if action=='reconstruct':
@@ -34,7 +34,7 @@ def main():
     ttk.Checkbutton(frame,text='Solid geometry only (no textures)',variable=geometry_only).pack(anchor='w')
     from vehicle_type import TYPES
     vehicle=tk.StringVar(value='auto')
-    ttk.Label(frame,text='Vehicle type (Auto uses optional local AI)').pack(anchor='w')
+    ttk.Label(frame,text='Vehicle type (automatic by default)').pack(anchor='w')
     ttk.Combobox(frame,textvariable=vehicle,values=('auto','unknown',*TYPES),state='readonly').pack(anchor='w')
     buttons=ttk.Frame(frame); buttons.pack(fill='x',pady=12)
     log=tk.Text(frame,height=12,wrap='word'); log.pack(fill='both',expand=True)

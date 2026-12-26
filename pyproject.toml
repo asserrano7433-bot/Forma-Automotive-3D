@@ -3,11 +3,11 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "forma-automotive-3d"
-version = "4.0.0.dev5"
+version = "4.0.0.dev6"
 description = "Automotive GLB inspection, repair and selective material editing"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.26,<3", "trimesh>=4.5,<5", "Pillow>=10,<14", "networkx>=3.4,<4"]
+dependencies = ["numpy>=1.26,<3", "trimesh>=4.5,<5", "Pillow>=10,<14", "networkx>=3.4,<4", "torch>=2.6,<3", "transformers>=4.45,<5", "safetensors>=0.4"]
 [project.optional-dependencies]
 recognition = ["torch>=2.4,<3", "transformers>=4.45,<5"]
 fusion = ["torch>=2.4,<3", "transformers>=4.45,<5", "safetensors>=0.4"]
