@@ -16,3 +16,19 @@ def prepare_mask(source,python,backend,directory):
     except (OSError,subprocess.SubprocessError,ValueError) as exc:
         print(f'Foreground segmentation unavailable: {exc}',flush=True)
     return None
+
+def prepare_input(source,python,backend,directory):
+    """Use one foreground image for both inference and subsequent reference audits."""
+    from PIL import Image,ImageOps
+    from reference_lock import mask_from_photo
+    target=Path(directory)/'reference-mask.png'
+    with Image.open(source) as im:
+        image=ImageOps.exif_transpose(im).convert('RGBA')
+        if image.getchannel('A').getextrema()[0]<128:
+            image.save(target)
+        else:
+            subprocess.run([str(python),'-c',CODE,str(source),str(target)],cwd=backend,check=True,timeout=180)
+    mask=mask_from_photo(target)
+    if mask is None or not .03<float(mask.mean())<.95:
+        raise ValueError('Foreground segmentation failed; supply a clear vehicle photograph or transparent PNG')
+    return target,mask

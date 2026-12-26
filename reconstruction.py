@@ -32,8 +32,17 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
         finally: gc.collect()
     else: print(f'Vehicle type: {vehicle}',flush=True)
     with tempfile.TemporaryDirectory() as tmp:
+        mask=None
+        inference_source=source
+        if geometry_only and reference_lock:
+            from foreground import prepare_input
+            print('Preparing reference foreground before reconstruction',flush=True)
+            inference_source,mask=prepare_input(source,python,backend,tmp)
+            print('Reference foreground locked for inference and audit',flush=True)
         inference_started=time.monotonic()
-        cmd=[python,str(backend/'run.py'),str(source),'--device',device,'--output-dir',tmp,'--mc-resolution',str(resolution),'--model-save-format','glb']
+        cmd=[python,str(backend/'run.py'),str(inference_source),'--device',device,'--output-dir',tmp,'--mc-resolution',str(resolution),'--model-save-format','glb']
+        if inference_source!=source:
+            cmd.append('--no-remove-bg')
         try:
             subprocess.run(cmd,cwd=backend,check=True,env=inference_env(device))
         except subprocess.CalledProcessError:
@@ -69,16 +78,13 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
                 with target.open('xb') as handle: handle.write(data)
                 if preview_path: snapshot(recovery,preview_path)
                 raise ValueError(f'Not a validated solid. Recovery mesh saved to {target}') from exc
-            mask=None
             baseline=solid.copy()
             if reference_lock:
                 import json
                 import numpy as np
                 from reference_lock import refine
-                from foreground import prepare_mask
                 depth=np.load(depth_path,allow_pickle=False) if depth_path else None
                 print('Comparing reference silhouette',flush=True)
-                mask=prepare_mask(source,python,backend,tmp)
                 print('Reference foreground mask: '+('available' if mask is not None else 'unavailable'),flush=True)
                 solid,report=refine(solid,mask,depth,lambda s:snapshot(s,preview_path) if preview_path else None,vehicle=vehicle)
                 comparison=report.pop('comparison_mask',None)
