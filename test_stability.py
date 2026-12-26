@@ -24,3 +24,11 @@ class StabilityTests(unittest.TestCase):
                 easy_setup.install_requirements('python',root)
                 self.assertEqual(run.call_args_list[0].args[0][-1],'xatlas==0.0.11')
                 self.assertEqual(run.call_args_list[1].args[0][-1],'xatlas')
+
+    def test_legacy_apple_pin(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d); (root/'requirements.txt').write_text('xatlas==0.0.9\n')
+            with patch('easy_setup.platform.system',return_value='Darwin'), patch('easy_setup.platform.machine',return_value='arm64'), patch('easy_setup.run') as run:
+                easy_setup.install_requirements('python',root)
+                self.assertEqual(run.call_args.args[0][-1],'xatlas==0.0.11')
+                self.assertEqual(run.call_count,1)

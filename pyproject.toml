@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "forma-automotive-3d"
-version = "2.9.1"
+version = "2.9.2"
 description = "Automotive GLB inspection, repair and selective material editing"
 readme = "README.md"
 requires-python = ">=3.10"

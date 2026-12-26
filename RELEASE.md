@@ -24,3 +24,6 @@ Opt-in AI setup and launch, hardware report, bounded dependency retry, and mocke
 
 ## 2.9.1 — Performance
 Bound CPU library threads, preserve user overrides, stream validated GLB output, remove partial outputs on copy failure, and report elapsed inference time. Added regression tests. Real hardware benchmarks pending.
+
+## 2.9.2
+Override legacy xatlas 0.0.9 pin on Apple Silicon with binary 0.0.11; fail explicitly if unavailable instead of compiling the known failing legacy pin. Native inference pending.

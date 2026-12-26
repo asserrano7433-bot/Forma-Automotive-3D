@@ -66,12 +66,14 @@ def install_requirements(exe, root):
         if req.startswith('-'): raise ValueError(f'Unsupported backend requirement directive: {req}')
         print(f'Preparing {req}',flush=True)
         if platform.system()=='Darwin' and platform.machine()=='arm64' and req.lower().split('==')[0]=='xatlas':
-            # Known working wheel on the tested Mac; respect other explicit pins.
-            if req.lower() in ('xatlas','xatlas==0.0.11'):
+            # Override the legacy 0.0.9 pin on Apple Silicon only.
+            if req.lower() in ('xatlas','xatlas==0.0.9','xatlas==0.0.11'):
                 try:
                     run(pip+['--only-binary=:all:','xatlas==0.0.11'],cwd=root,env=env)
                     continue
-                except subprocess.CalledProcessError: pass
+                except subprocess.CalledProcessError:
+                    if req.lower()=='xatlas==0.0.9':
+                        raise ValueError('Apple Silicon requires the xatlas 0.0.11 wheel; check Python 3.11 and network access.')
         if 'torchmcubes' in req.lower():
             run(pip+['--no-build-isolation',req],cwd=root,env=env)
         else:
