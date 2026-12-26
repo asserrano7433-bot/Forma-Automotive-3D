@@ -2,6 +2,38 @@
 import trimesh
 import numpy as np
 
+def close_boundary_loops(mesh):
+    """Cap small simple boundary loops; reject branching or large openings."""
+    edges=mesh.edges_sorted
+    unique,counts=np.unique(edges,axis=0,return_counts=True)
+    boundary=unique[counts==1]
+    if not len(boundary) or len(boundary)>4096: return mesh
+    import networkx as nx
+    graph=nx.Graph(); graph.add_edges_from(boundary.tolist())
+    vertices=mesh.vertices.tolist(); faces=mesh.faces.tolist()
+    extent=float(np.linalg.norm(mesh.extents))
+    for component in nx.connected_components(graph):
+        sub=graph.subgraph(component)
+        if len(component)<3 or len(component)>64 or any(d!=2 for _,d in sub.degree()): continue
+        start=min(component); loop=[start]; prev=None; current=start
+        while True:
+            nxt=next(n for n in sub.neighbors(current) if n!=prev)
+            if nxt==start: break
+            if nxt in loop: break
+            loop.append(nxt); prev,current=current,nxt
+        if len(loop)!=len(component): continue
+        points=mesh.vertices[loop]
+        if np.linalg.norm(np.ptp(points,axis=0))>0.12*extent: continue
+        center=points.mean(axis=0)
+        # Only near-planar loops; avoid spanning complex body openings.
+        _,_,basis=np.linalg.svd(points-center,full_matrices=False)
+        if np.max(np.abs((points-center)@basis[-1]))>0.005*extent: continue
+        idx=len(vertices); vertices.append(center.tolist())
+        faces.extend([[loop[i],loop[(i+1)%len(loop)],idx] for i in range(len(loop))])
+    candidate=trimesh.Trimesh(vertices=vertices,faces=faces,process=False)
+    trimesh.repair.fix_normals(candidate)
+    return candidate if candidate.is_volume else mesh
+
 def solid_scene(scene, allow_open=False):
     try:
         import networkx
@@ -22,6 +54,11 @@ def solid_scene(scene, allow_open=False):
             trimesh.repair.fix_winding(part)
             trimesh.repair.fill_holes(part)
             trimesh.repair.fix_normals(part)
+            if not part.is_volume:
+                repaired=close_boundary_loops(part)
+                if repaired.is_volume:
+                    print('Watertight repair: capped small planar boundary loops',flush=True)
+                    part=repaired
             if not part.is_volume and not allow_open:
                 raise ValueError('Geometry is not a closed positive volume; try another photo or higher resolution')
             parts.append(part)
