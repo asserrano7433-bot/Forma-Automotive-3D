@@ -16,6 +16,8 @@ def profile():
         result['accelerator_status']='PyTorch availability only; reconstruction backend compatibility unverified'
     except Exception as exc:
         result['accelerator_status']=f'Probe unavailable: {type(exc).__name__}'
+    from processing_profile import current_plan
+    result['processing_plan']=current_plan()
     return result
 
 def main():

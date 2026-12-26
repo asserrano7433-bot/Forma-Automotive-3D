@@ -103,7 +103,13 @@ def main(args):
     from easy_setup import backend_python, ensure_ready, auto_resolution
     exe=backend_python(Path(a.backend).expanduser())
     a.python=a.python or (str(exe) if exe.is_file() else sys.executable)
-    a.resolution=a.resolution or auto_resolution()
+    from processing_profile import current_plan
+    import json
+    resources=current_plan()
+    print('Resource plan: '+json.dumps(resources),flush=True)
+    if a.resolution is None: a.resolution=resources['resolution']
+    for key in ('OMP_NUM_THREADS','MKL_NUM_THREADS','OPENBLAS_NUM_THREADS','VECLIB_MAXIMUM_THREADS'):
+        os.environ.setdefault(key,str(resources['threads']))
     from build_preview import output_name
     a.out=a.out or str(output_name(a.source))
     try:
@@ -133,7 +139,7 @@ def main(args):
             print(f'Primary reference: {a.source}',flush=True)
             try:
                 from feature_matching import match_views
-                pairs=match_views(views)
+                pairs=match_views(views,max_views=resources['max_views'])
                 for a_path,b_path,pa,pb in pairs:
                     print(f'Feature overlap: {a_path.name} / {b_path.name}: {len(pa)} inliers',flush=True)
                 print(f'Geometrically screened photo pairs: {len(pairs)}',flush=True)
