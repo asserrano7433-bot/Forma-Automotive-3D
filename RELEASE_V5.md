@@ -1,0 +1,2 @@
+# Forma 5 release candidate 1
+Desktop/local browser source release candidate. Previous Dev21 CI passed five of six jobs; remaining macOS failure was a hardware test dependent on live available RAM. RC1 makes that test deterministic. Real vehicle accuracy, clean backend installation, mobile native packaging and final release certification remain unverified. Install with bash install-release.sh. Recognition is optional; use the recognition extra if desired. Multi-photo inputs are ranked and matched, not fused into a single mesh. No paid generation service is required.

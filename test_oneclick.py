@@ -4,7 +4,7 @@ from pathlib import Path
 import oneclick
 class OneClickTests(unittest.TestCase):
     def test_hardware(self):
-        with patch('oneclick.platform.system',return_value='Darwin'), patch('oneclick.platform.machine',return_value='arm64'), patch('oneclick.easy_setup.memory_bytes',return_value=8*1024**3):
+        with patch('oneclick.platform.system',return_value='Darwin'), patch('oneclick.platform.machine',return_value='arm64'), patch('oneclick.easy_setup.memory_bytes',return_value=8*1024**3), patch('ultimate.available_memory',return_value=4*1024**3):
             h=oneclick.hardware()
             self.assertTrue(h['apple_silicon'])
             self.assertEqual(h['resolution'],128)
