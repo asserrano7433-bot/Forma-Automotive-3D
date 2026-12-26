@@ -34,7 +34,7 @@ def raster(vertices,faces,shape,angle,stretch=1.):
     for face in faces: draw.polygon([tuple(p) for p in xy[face]],fill=1)
     return np.asarray(image,dtype=bool)
 
-def refine(scene,mask,depth=None,callback=None):
+def refine(scene,mask,depth=None,callback=None,vehicle='unknown'):
     """Fit bounded global horizontal scale; preserve topology and reject worse scores."""
     mesh=scene.to_geometry()
     if not isinstance(mesh,trimesh.Trimesh) or not mesh.is_volume: return scene,{'status':'skipped: not a single valid combined volume'}
@@ -51,7 +51,8 @@ def refine(scene,mask,depth=None,callback=None):
     angles=np.arange(8)*np.pi/4
     baseline,angle=max((iou(mask,raster(v,faces,mask.shape,a)),a) for a in angles)
     best=baseline; factor=1.
-    for k in (0.9,0.95,1.05,1.1):
+    from vehicle_type import scale_candidates
+    for k in scale_candidates(vehicle):
         score=iou(mask,raster(v,faces,mask.shape,angle,k))
         if score>best+0.005: best,factor=score,k
     report={'status':'unchanged','baseline_iou':baseline,'final_iou':baseline,'landmarks':landmarks(mask),'depth_used':False}

@@ -2,13 +2,13 @@
 import sys, subprocess, threading, queue
 from pathlib import Path
 
-def command(action, source='', output='', quality='Balanced', geometry_only=False):
+def command(action, source='', output='', quality='Balanced', geometry_only=False, vehicle='unknown'):
     base=[sys.executable,'-m','unified']
     if action=='setup': return base+['setup','--yes']
     if action=='reconstruct':
         if not source or not output: raise ValueError('Choose a photo and output file first.')
         if Path(output).exists(): raise ValueError('Choose a new output filename.')
-        return base+['reconstruct',source,'--out',output]+([] if quality=='Automatic' else ['--resolution',str({'Fast':64,'Balanced':128,'High':256}[quality])])+(['--geometry-only','--reference-lock'] if geometry_only else [])
+        return base+['reconstruct',source,'--out',output]+([] if quality=='Automatic' else ['--resolution',str({'Fast':64,'Balanced':128,'High':256}[quality])])+(['--geometry-only','--reference-lock'] if geometry_only else [])+['--vehicle',vehicle]
     raise ValueError('Unknown action')
 
 def main():
@@ -32,6 +32,10 @@ def main():
     ttk.Label(frame,text='Quality (CPU)').pack(anchor='w'); ttk.Combobox(frame,textvariable=quality,values=['Automatic','Fast','Balanced','High'],state='readonly').pack(anchor='w')
     geometry_only=tk.BooleanVar(value=True)
     ttk.Checkbutton(frame,text='Solid geometry only (no textures)',variable=geometry_only).pack(anchor='w')
+    from vehicle_type import TYPES
+    vehicle=tk.StringVar(value='auto')
+    ttk.Label(frame,text='Vehicle type (Auto uses optional local AI)').pack(anchor='w')
+    ttk.Combobox(frame,textvariable=vehicle,values=('auto','unknown',*TYPES),state='readonly').pack(anchor='w')
     buttons=ttk.Frame(frame); buttons.pack(fill='x',pady=12)
     log=tk.Text(frame,height=12,wrap='word'); log.pack(fill='both',expand=True)
     ttk.Label(frame,textvariable=status).pack(anchor='w')
@@ -40,7 +44,7 @@ def main():
     def start(action):
         nonlocal build, preview_dir
         if action=='setup' and not messagebox.askyesno('AI setup','Download external AI dependencies? Large downloads may be required.'): return
-        try: cmd=command(action,source.get(),output.get(),quality.get(),geometry_only.get())
+        try: cmd=command(action,source.get(),output.get(),quality.get(),geometry_only.get(),vehicle.get())
         except ValueError as e: messagebox.showerror('Forma',str(e)); return
         for b in (generate,): b.configure(state='disabled')
         status.set('Working…'); log.delete('1.0','end')

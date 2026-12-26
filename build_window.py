@@ -85,6 +85,8 @@ class BuildWindow:
         for coords in project(self.triangles,self.angle,max(2,self.canvas.winfo_width()),max(2,self.canvas.winfo_height())):
             self.canvas.create_polygon(*coords,fill='#a5aeb8',outline='#424b56',width=0.4)
     def append(self,line):
+        if line.startswith('Vehicle type:') or line.startswith('Vehicle recognition unavailable:'):
+            self.description.set(line.strip())
         self.log.insert('end',line); self.log.see('end')
         if int(self.log.index('end-1c').split('.')[0])>2000: self.log.delete('1.0','501.0')
         stage=detect_stage(line)
