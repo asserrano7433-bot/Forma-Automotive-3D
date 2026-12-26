@@ -2,7 +2,7 @@
 import trimesh
 import numpy as np
 
-def solid_scene(scene):
+def solid_scene(scene, allow_open=False):
     try:
         import networkx
     except ImportError as exc:
@@ -22,7 +22,7 @@ def solid_scene(scene):
             trimesh.repair.fix_winding(part)
             trimesh.repair.fill_holes(part)
             trimesh.repair.fix_normals(part)
-            if not part.is_volume:
+            if not part.is_volume and not allow_open:
                 raise ValueError('Geometry is not a closed positive volume; try another photo or higher resolution')
             parts.append(part)
     if not parts: raise ValueError('No solid geometry')

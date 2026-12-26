@@ -43,7 +43,19 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
         if geometry_only:
             from solid_geometry import solid_scene
             print('Repairing solid geometry',flush=True)
-            solid=solid_scene(scene)
+            try:
+                solid=solid_scene(scene)
+            except ValueError as exc:
+                print(f'Solid validation failed: {exc}. Saving cleaned recovery geometry.',flush=True)
+                recovery=solid_scene(scene,allow_open=True)
+                target=out.with_name(out.stem+'-RECOVERY.glb')
+                n=2
+                while target.exists():
+                    target=out.with_name(out.stem+f'-RECOVERY{n}.glb'); n+=1
+                data=recovery.export(file_type='glb')
+                with target.open('xb') as handle: handle.write(data)
+                if preview_path: snapshot(recovery,preview_path)
+                raise ValueError(f'Not a validated solid. Recovery mesh saved to {target}') from exc
             if reference_lock:
                 import json
                 import numpy as np
