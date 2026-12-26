@@ -1,4 +1,4 @@
-# Forma Automotive 3D — v2.8.3
+# Forma Automotive 3D — v2.8.4
 
 Local automotive photo-to-3D reconstruction and GLB inspection, repair and material editing.
 
@@ -24,9 +24,11 @@ Choose a photo and output GLB, then click Generate. The first run prepares the e
 - Wheel-first dependency installation and targeted non-isolated torchmcubes builds.
 - Apple Silicon xatlas wheel preference, Homebrew build-tool discovery and CMake/Ninja checks.
 
+- Restored Pillow and corrected cross-platform installer regression tests.
+
 See [release notes](RELEASE.md) for details.
 
-The default branch contains v2.8.1; the [upgrade branch](https://github.com/asserrano7433-bot/Forma-Automotive-3D/tree/upgrade/v2.8) contains v2.8.3. Older wheel files in the repository are historical builds, not the current source version.
+The default branch contains v2.8.1; the [upgrade branch](https://github.com/asserrano7433-bot/Forma-Automotive-3D/tree/upgrade/v2.8) contains v2.8.4. Older wheel files in the repository are historical builds, not the current source version.
 
 ## Existing features and commands
 

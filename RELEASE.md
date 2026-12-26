@@ -12,3 +12,9 @@ Wheel-first dependency installation with isolated fallback for ordinary packages
 - Prefer the known working xatlas 0.0.11 wheel on Apple Silicon for unpinned xatlas requirements.
 - Check CMake and Ninja availability and install missing tools via Homebrew when available.
 - Native macOS inference remains unverified.
+
+## 2.8.4 — Stability and Recovery
+- Restore Pillow in package metadata and requirements.
+- Normalize expected temporary paths in tests and make fallback tests independent of host platform.
+- Add Apple Silicon xatlas fallback regression coverage.
+- Native inference remains unverified.
