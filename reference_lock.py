@@ -71,6 +71,13 @@ def refine(scene,mask,depth=None,callback=None,vehicle='unknown'):
         if candidate.is_volume:
             scene=trimesh.Scene(candidate); report.update(status='refined',final_iou=best,scale=factor)
             if callback: callback(scene)
+    from local_fit import local_refine
+    candidate,local=local_refine(scene.to_geometry(),mask,angle,raster,iou)
+    report['local_fit']=local
+    if local['accepted']:
+        scene=trimesh.Scene(candidate)
+        report.update(status='locally refined',final_iou=local['final_iou'])
+        if callback: callback(scene)
     projected=raster(np.asarray(scene.to_geometry().vertices),scene.to_geometry().faces,mask.shape,angle)
     report['missing_fraction']=float(np.count_nonzero(mask & ~projected)/max(1,np.count_nonzero(mask)))
     report['excess_fraction']=float(np.count_nonzero(projected & ~mask)/max(1,np.count_nonzero(projected)))
