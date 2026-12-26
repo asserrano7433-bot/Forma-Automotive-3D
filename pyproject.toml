@@ -7,7 +7,7 @@ version = "2.8.1"
 description = "Automotive GLB inspection, repair and selective material editing"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["numpy", "trimesh>=4", "Pillow"]
+dependencies = ["numpy", "trimesh>=4"]
 [project.scripts]
 forma = "unified:main"
 forma-auto = "forma:main"

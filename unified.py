@@ -1,6 +1,6 @@
 import argparse, sys, json, platform, hashlib
 from pathlib import Path
-import trimesh, numpy, PIL
+import trimesh, numpy
 import forma, material_cli
 
 def main():
@@ -18,7 +18,7 @@ def main():
         import upgrades
         raise SystemExit(upgrades.main(a.command,a.args))
     if a.command=='doctor':
-        print(json.dumps({'python':platform.python_version(),'platform':platform.platform(),'trimesh':trimesh.__version__,'numpy':numpy.__version__,'pillow':PIL.__version__},indent=2)); return
+        print(json.dumps({'python':platform.python_version(),'platform':platform.platform(),'trimesh':trimesh.__version__,'numpy':numpy.__version__},indent=2)); return
     if a.command in ('references','checkpoint'):
         q=argparse.ArgumentParser(); q.add_argument('source'); q.add_argument('--out',required=True); b=q.parse_args(a.args)
         src=Path(b.source); out=Path(b.out)

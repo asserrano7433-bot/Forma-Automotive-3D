@@ -1,3 +1,2 @@
 numpy
 trimesh>=4
-Pillow

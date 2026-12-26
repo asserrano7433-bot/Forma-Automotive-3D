@@ -2,7 +2,6 @@
 import argparse, hashlib, json
 from pathlib import Path
 import numpy as np
-import PIL  # Required to prevent silent GLB texture loss.
 import trimesh
 
 def digest(value):
