@@ -2,6 +2,20 @@
 import numpy as np
 import trimesh
 
+def deviation(source, candidate, limit=24000):
+    """Symmetric sampled vertex distance, normalized by source extent."""
+    from scipy.spatial import cKDTree
+    extent=float(max(source.extents))
+    if extent<=0: return float('inf'),float('inf')
+    def points(mesh):
+        v=mesh.vertices
+        return v[np.linspace(0,len(v)-1,min(limit,len(v)),dtype=int)]
+    a,b=points(source),points(candidate)
+    # Query full vertex sets to avoid errors from subsampling the target.
+    d1=cKDTree(candidate.vertices).query(a,workers=1)[0]
+    d2=cKDTree(source.vertices).query(b,workers=1)[0]
+    return max(float(np.quantile(d1,.95)),float(np.quantile(d2,.95)))/extent,max(float(d1.max()),float(d2.max()))/extent
+
 def volumetric_repair(mesh):
     from scipy import ndimage
     from skimage.measure import marching_cubes
@@ -22,6 +36,9 @@ def volumetric_repair(mesh):
             if not candidate.is_volume: continue
             # Reject substantial changes to bounding dimensions.
             if np.max(np.abs(candidate.extents-mesh.extents))>4*pitch: continue
+            p95,worst=deviation(mesh,candidate)
+            print(f'Vertex deviation: p95={p95:.2%}, max={worst:.2%}',flush=True)
+            if p95>0.035 or worst>0.10: continue
             print(f'Approximate volumetric repair at {resolution} cells; surface detail may change',flush=True)
             return candidate
         except (ValueError,RuntimeError,MemoryError): continue
