@@ -72,10 +72,13 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
             if reference_lock:
                 import json
                 import numpy as np
-                from reference_lock import mask_from_photo, refine
+                from reference_lock import refine
+                from foreground import prepare_mask
                 depth=np.load(depth_path,allow_pickle=False) if depth_path else None
                 print('Comparing reference silhouette',flush=True)
-                solid,report=refine(solid,mask_from_photo(source),depth,lambda s:snapshot(s,preview_path) if preview_path else None,vehicle=vehicle)
+                mask=prepare_mask(source,python,backend,tmp)
+                print('Reference foreground mask: '+('available' if mask is not None else 'unavailable'),flush=True)
+                solid,report=refine(solid,mask,depth,lambda s:snapshot(s,preview_path) if preview_path else None,vehicle=vehicle)
                 print('Reference fit: '+json.dumps(report),flush=True)
             result=Path(tmp)/'solid.glb'
             from surface_refine import refine_scene
