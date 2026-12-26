@@ -9,6 +9,7 @@ def inference_env(device):
         threads=str(max(1,min(4,os.cpu_count() or 1)))
         for key in ('OMP_NUM_THREADS','MKL_NUM_THREADS','OPENBLAS_NUM_THREADS','VECLIB_MAXIMUM_THREADS'):
             env.setdefault(key,threads)
+    env['PYTHONUNBUFFERED']='1'
     return env
 
 def reconstruct(source, out, backend, python=sys.executable, device='cpu', resolution=128, geometry_only=False, preview_path=None, reference_lock=False, depth_path=None):
