@@ -39,6 +39,18 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
             print('Preparing reference foreground before reconstruction',flush=True)
             inference_source,mask=prepare_input(source,python,backend,tmp)
             print('Reference foreground locked for inference and audit',flush=True)
+        if reference_lock and os.environ.get('FORMA_COMPONENTS')=='1':
+            import gc,json
+            try:
+                from component_detection import detect
+                print('Detecting visible automotive components',flush=True)
+                parts=detect(inference_source)
+                print('Component proposals: '+json.dumps(parts),flush=True)
+                if preview_path:
+                    Path(preview_path).with_name('components.json').write_text(json.dumps(parts))
+            except Exception as exc:
+                print(f'Component detection unavailable: {exc}',flush=True)
+            finally: gc.collect()
         inference_started=time.monotonic()
         cmd=[python,str(backend/'run.py'),str(inference_source),'--device',device,'--output-dir',tmp,'--mc-resolution',str(resolution),'--model-save-format','glb']
         if inference_source!=source:

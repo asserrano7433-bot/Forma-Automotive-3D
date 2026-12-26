@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "forma-automotive-3d"
-version = "5.0.0.dev18"
+version = "5.0.0.dev19"
 description = "Automotive GLB inspection, repair and selective material editing"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -20,4 +20,4 @@ forma-gui = "visual:main"
 forma-hardware = "hardware_profile:main"
 forma-web = "web_interface:main"
 [tool.setuptools]
-py-modules = ["forma", "materials", "material_cli", "unified", "upgrades", "reconstruction", "easy_setup", "visual", "preview", "oneclick", "ultimate", "fusion", "storage", "export_health", "build_window", "solid_geometry", "build_preview", "reference_lock", "vehicle_type", "volume_repair", "multiview", "feature_matching", "camera_alignment", "clay_material", "surface_refine", "quality_report", "hardware_profile", "processing_profile", "device_select", "web_interface", "foreground", "local_fit"]
+py-modules = ["forma", "materials", "material_cli", "unified", "upgrades", "reconstruction", "easy_setup", "visual", "preview", "oneclick", "ultimate", "fusion", "storage", "export_health", "build_window", "solid_geometry", "build_preview", "reference_lock", "vehicle_type", "volume_repair", "multiview", "feature_matching", "camera_alignment", "clay_material", "surface_refine", "quality_report", "hardware_profile", "processing_profile", "device_select", "web_interface", "foreground", "local_fit", "component_detection"]
