@@ -14,8 +14,14 @@ def snapshot(scene,path):
     import numpy as np
     mesh=scene.to_geometry()
     if not hasattr(mesh,'faces') or not len(mesh.faces): return
-    ids=np.linspace(0,len(mesh.faces)-1,min(1800,len(mesh.faces)),dtype=int)
-    triangles=mesh.vertices[mesh.faces[ids]]
+    # Never sample disconnected faces. Prefer a continuous decimated surface.
+    if len(mesh.faces)>12000:
+        try:
+            mesh=mesh.simplify_quadric_decimation(face_count=12000)
+        except (ImportError,ValueError,RuntimeError):
+            # Preserve continuity rather than silently punching holes.
+            pass
+    triangles=mesh.vertices[mesh.faces]
     if not np.isfinite(triangles).all(): return
     path=Path(path); tmp=path.with_suffix('.tmp')
     tmp.write_text(json.dumps(triangles.tolist()))
