@@ -3,3 +3,12 @@ Automatic backend preparation, model downloads, and non-isolated dependency buil
 
 ## 2.8.1
 Cache-first weights, retry, Python environment backup, dependency import checks, disk preflight, automatic RAM-based quality, and automatic preview. Full inference and macOS installation remain untested.
+
+## 2.8.2
+Wheel-first dependency installation with isolated fallback for ordinary packages and non-isolated torchmcubes only. Explicit xatlas and onnxruntime import checks; Linux wheel-event fix. Native inference remains untested.
+
+## 2.8.3
+- Expose backend virtual environment executables and standard Homebrew paths to dependency builds.
+- Prefer the known working xatlas 0.0.11 wheel on Apple Silicon for unpinned xatlas requirements.
+- Check CMake and Ninja availability and install missing tools via Homebrew when available.
+- Native macOS inference remains unverified.

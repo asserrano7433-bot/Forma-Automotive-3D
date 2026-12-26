@@ -44,6 +44,6 @@ def show(path):
     def drag(e):
         state[0]+=(e.x-state[3])*.01; state[1]+=(e.y-state[4])*.01; start(e); draw()
     def wheel(e):
-        state[2]=min(5,max(.2,state[2]*(1.1 if getattr(e,'num',0)==4 or e.delta>0 else 1/1.1))); draw()
+        state[2]=min(5,max(.2,state[2]*(1.1 if getattr(e,'num',0)==4 or getattr(e,'delta',0)>0 else 1/1.1))); draw()
     canvas.bind('<Configure>',draw); canvas.bind('<Button-1>',start); canvas.bind('<B1-Motion>',drag)
     for event in ('<MouseWheel>','<Button-4>','<Button-5>'): canvas.bind(event,wheel)

@@ -28,7 +28,7 @@ def weights(exe, root):
 def healthy(root, exe):
     if not exe.is_file() or not (root/'run.py').is_file(): return False
     try:
-        return subprocess.run([str(exe),'-c','import sys; assert sys.version_info[:2]==(3,11); import torch, torchmcubes, huggingface_hub, rembg'],cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=90).returncode==0 and subprocess.run([str(exe),str(root/'run.py'),'--help'],cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=90).returncode==0
+        return subprocess.run([str(exe),'-c','import sys; assert sys.version_info[:2]==(3,11); import torch, torchmcubes, huggingface_hub, rembg, xatlas, onnxruntime'],cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=90).returncode==0 and subprocess.run([str(exe),str(root/'run.py'),'--help'],cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=90).returncode==0
     except (OSError,subprocess.TimeoutExpired): return False
 
 def ensure_ready(root, exe):
@@ -49,6 +49,35 @@ def memory_bytes():
 def auto_resolution():
     ram=memory_bytes()
     return 64 if ram is None or ram < 8*1024**3 else 128 if ram < 16*1024**3 else 256
+
+def tool_env(exe):
+    env=os.environ.copy()
+    paths=[str(Path(exe).parent.resolve())]
+    if platform.system()=='Darwin': paths += ['/opt/homebrew/bin','/usr/local/bin']
+    env['PATH']=os.pathsep.join(paths+[env.get('PATH','')])
+    return env
+
+def install_requirements(exe, root):
+    """Install wheels first; only torchmcubes needs access to host torch."""
+    pip=[exe,'-m','pip','install']; env=tool_env(exe)
+    for raw in (root/'requirements.txt').read_text().splitlines():
+        req=raw.strip()
+        if not req or req.startswith('#'): continue
+        if req.startswith('-'): raise ValueError(f'Unsupported backend requirement directive: {req}')
+        print(f'Preparing {req}',flush=True)
+        if platform.system()=='Darwin' and platform.machine()=='arm64' and req.lower().split('==')[0]=='xatlas':
+            # Known working wheel on the tested Mac; respect other explicit pins.
+            if req.lower() in ('xatlas','xatlas==0.0.11'):
+                try:
+                    run(pip+['--only-binary=:all:','xatlas==0.0.11'],cwd=root,env=env)
+                    continue
+                except subprocess.CalledProcessError: pass
+        if 'torchmcubes' in req.lower():
+            run(pip+['--no-build-isolation',req],cwd=root,env=env)
+        else:
+            try: run(pip+['--only-binary=:all:',req],cwd=root,env=env)
+            except subprocess.CalledProcessError:
+                run(pip+[req],cwd=root,env=env)
 
 def setup(python=None, root=None):
     root=root or backend_path(); exe=backend_python(root)
@@ -73,9 +102,17 @@ def setup(python=None, root=None):
     run([exe,'-m','pip','install','--upgrade','pip','setuptools','wheel'])
     run([exe,'-m','pip','install','torch','torchvision'])
     run([exe,'-m','pip','install','cmake>=3.24','ninja','scikit-build-core','pybind11','packaging'])
-    if platform.system()=='Darwin' and shutil.which('brew'):
-        run(['brew','install','libomp'])
-    run([exe,'-m','pip','install','--no-build-isolation','-r',root/'requirements.txt'],cwd=root)
+    env=tool_env(exe)
+    if platform.system()=='Darwin':
+        brew=shutil.which('brew',path=env['PATH'])
+        if brew:
+            if subprocess.run([brew,'list','--versions','libomp'],stdout=subprocess.DEVNULL,env=env).returncode != 0:
+                run([brew,'install','libomp'],env=env)
+            missing=[tool for tool in ('cmake','ninja') if not shutil.which(tool,path=env['PATH'])]
+            if missing: run([brew,'install',*missing],env=env)
+    for tool in ('cmake','ninja'):
+        if not shutil.which(tool,path=env['PATH']): raise ValueError(f'{tool} missing after installation; check setup log.')
+    install_requirements(exe,root)
     if not healthy(root,exe): raise ValueError('AI dependency validation failed. See setup log.')
     weights(exe,root)
     print('AI resources ready. Inference not yet tested.',flush=True)
