@@ -16,6 +16,16 @@ def deviation(source, candidate, limit=24000):
     d2=cKDTree(source.vertices).query(b,workers=1)[0]
     return max(float(np.quantile(d1,.95)),float(np.quantile(d2,.95)))/extent,max(float(d1.max()),float(d2.max()))/extent
 
+def sharp_edge_error(source,candidate,pitch):
+    """Measure proximity of original crease samples to reconstructed surface vertices."""
+    from scipy.spatial import cKDTree
+    edges=source.face_adjacency_edges[source.face_adjacency_angles>np.deg2rad(40)]
+    if not len(edges): return 0.0
+    edges=edges[np.linspace(0,len(edges)-1,min(12000,len(edges)),dtype=int)]
+    points=source.vertices[edges].mean(axis=1)
+    distances=cKDTree(candidate.vertices).query(points,workers=1)[0]
+    return float(np.quantile(distances,.95)/pitch)
+
 def volumetric_repair(mesh):
     from scipy import ndimage
     from skimage.measure import marching_cubes
@@ -39,6 +49,9 @@ def volumetric_repair(mesh):
             p95,worst=deviation(mesh,candidate)
             print(f'Vertex deviation: p95={p95:.2%}, max={worst:.2%}',flush=True)
             if p95>0.035 or worst>0.10: continue
+            crease_error=sharp_edge_error(mesh,candidate,pitch)
+            print(f'Crease proximity error: {crease_error:.2f} voxel widths',flush=True)
+            if crease_error>2.5: continue
             print(f'Approximate volumetric repair at {resolution} cells; surface detail may change',flush=True)
             return candidate
         except (ValueError,RuntimeError,MemoryError): continue
