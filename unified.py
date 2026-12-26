@@ -5,9 +5,12 @@ import forma, material_cli
 
 def main():
     p=argparse.ArgumentParser(description='Forma Automotive 3D')
-    p.add_argument('command',choices=['doctor','verify','repair','export','material','references','checkpoint','paintlock','parts','reconstruct','setup','oneclick','ultimate','fusion'])
+    p.add_argument('command',choices=['doctor','verify','repair','export','material','references','checkpoint','paintlock','parts','reconstruct','setup','oneclick','ultimate','fusion','storage'])
     p.add_argument('args',nargs=argparse.REMAINDER)
     a=p.parse_args()
+    if a.command=='storage':
+        import storage
+        return storage.main(a.args)
     if a.command=='fusion':
         import fusion
         return fusion.main(a.args)

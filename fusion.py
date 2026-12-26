@@ -20,6 +20,9 @@ class DepthAdapter:
         self.processor=None
     def load(self):
         if self.model is None:
+            from storage import configure_cache, preflight
+            configure_cache()
+            if not self.offline: preflight(512*1024**2)
             from transformers import AutoImageProcessor, AutoModelForDepthEstimation
             self.processor=AutoImageProcessor.from_pretrained(MODEL,local_files_only=self.offline)
             self.model=AutoModelForDepthEstimation.from_pretrained(MODEL,local_files_only=self.offline,use_safetensors=True).eval()

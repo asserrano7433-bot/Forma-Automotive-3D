@@ -12,12 +12,15 @@ def run(cmd, **kw):
     subprocess.run([str(x) for x in cmd], check=True, **kw)
 
 def weights(exe, root):
+    from storage import configure_cache, preflight
+    configure_cache()
     print('Checking cached AI model…', flush=True)
     code = "from huggingface_hub import hf_hub_download; import sys; [hf_hub_download('stabilityai/TripoSR', f, local_files_only=sys.argv[1]=='offline') for f in ('config.yaml','model.ckpt')]"
     cmd=[exe,'-c',code,'offline']
     if subprocess.run(list(map(str,cmd)),cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode == 0:
         return
     if os.environ.get('HF_HUB_OFFLINE')=='1': raise ValueError('AI model is not cached; connect to the internet for first setup.')
+    preflight(2*1024**3)
     print('Downloading AI resources automatically…',flush=True)
     for attempt in range(3):
         try: run([exe,'-c',code,'online'],cwd=root); return

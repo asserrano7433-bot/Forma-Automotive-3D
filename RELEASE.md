@@ -33,3 +33,6 @@ Provisional coordinated headless runtime repair, ONNX support, visible diagnosti
 
 ## 3.0.0.dev2
 Optional isolated Depth Anything V2 Small adapter, batch model reuse, adaptive image size, low-memory release, offline mode and four mocked regression tests. Depth maps are not yet fused into meshes; persistent TripoSR worker pending.
+
+## 3.0.0.dev3
+Shared cache configuration, external storage support, cache and backend auditing, advisory limit and free-space checks. Four regression tests. No automatic deletion or compression.

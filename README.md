@@ -1,3 +1,6 @@
+# Storage optimization (3.0 dev3)
+Base installation remains lightweight; AI Fusion is optional. Run `forma storage` for cache and backend size auditing. Set `FORMA_CACHE` to an external directory before launch to share model storage across backend environments (existing explicit Hugging Face cache overrides are respected). The default 5 GiB cache limit is advisory, not enforced. No user files or cached weights are deleted automatically. Online weight loading checks free space; existing caches are not migrated. Dependency deduplication and GLB compression remain pending.
+
 ## AI Fusion (3.0 dev2)
 Install the optional fusion extra in the Forma environment, NOT the TripoSR backend environment: `python -m pip install 'forma-automotive-3d[fusion] @ git+https://github.com/asserrano7433-bot/Forma-Automotive-3D.git@upgrade/v3.0'`. Run `forma fusion --report` or `forma fusion photo.jpg --out depth-results`. Multiple photos share one loaded model when memory permits. `--offline` uses cached weights only. Outputs are relative depth NumPy arrays, not refined GLBs. CPU default; no paid API. Actual model inference and memory benchmarks pending.
 
