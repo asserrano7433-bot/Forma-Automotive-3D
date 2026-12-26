@@ -11,6 +11,7 @@ def main():
     print(json.dumps(inspect(s),indent=2))
     if a.command!='verify':
         if not a.out: p.error('--out required')
+        if pathlib.Path(a.out).exists(): p.error("output already exists")
         if pathlib.Path(a.source).resolve()==pathlib.Path(a.out).resolve(): p.error('preserve original; choose another output')
         if pathlib.Path(a.out).suffix.lower()!='.glb': p.error('output must be GLB')
         if a.command=='repair':

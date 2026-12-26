@@ -1,7 +1,67 @@
-# Forma Automotive 3D
-Reusable assistant instructions: SKILL.md. Local CLI: forma.py.
-Install dependencies: python3 -m pip install -r requirements.txt
-Inspect: python3 forma.py verify car.glb
-Conservative cleanup: python3 forma.py repair car.glb --out car_v2.glb
-Re-export: python3 forma.py export car.glb --out car_v3.glb
-Cleanup removes duplicate and degenerate faces and unused vertices; it does not reconstruct missing parts or guarantee texture fidelity. No paid services are called. Keep original files. The CLI is not a complete photo-to-3D engine or installed ChatGPT plugin.
+# Forma Automotive 3D V2.1
+
+Inspect, conservatively repair and edit selected PBR materials in GLB models.
+
+## Install
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+```
+
+## Usage
+
+```sh
+forma-auto verify car.glb
+forma-auto repair car.glb --out repaired.glb
+forma-material car.glb
+forma-material car.glb --mesh trim --preset chrome --out chrome.glb
+forma-material car.glb --mesh windows --preset glass --out glass.glb
+forma-material car.glb --mesh tires --preset rubber --out rubber.glb
+python -m unittest test_materials -v
+```
+
+Use actual mesh names from the listing. Choose fresh output paths. Material edits require PBR texture visuals; shared geometry instances can be affected. UV and texture maps are retained in memory, but complete round-trip fidelity is not guaranteed. Photo reconstruction, full PaintLock, USDZ and automatic component recognition are not implemented. No paid services are called. See SKILL.md for assistant workflow instructions.
+
+## V2.2 core preview
+Install from the repository after uploading this release:
+
+    python3 -m pip install git+https://github.com/asserrano7433-bot/Forma-Automotive-3D.git
+
+Commands: `forma doctor`, `forma verify car.glb`, `forma repair car.glb --out repaired.glb`, `forma material car.glb`, `forma references photos --out batches.json`, `forma checkpoint car.glb --out car_v2.glb`.
+Reference batching creates a manifest only. Checkpoints are explicit copies. Full PaintLock, component generation, optimization and USDZ remain pending. Existing commands remain available.
+
+## Platform support (2.2.1)
+- macOS Intel/Apple Silicon: Python 3.10+; run `bash install.sh`, then `source .venv/bin/activate`. Monterey needs a compatible Python distribution.
+- Windows: Python 3.10+ with py launcher; run `powershell -ExecutionPolicy Bypass -File install.ps1`, then use `.venv\Scripts\forma.exe`.
+- Android: install Termux from its official distribution, copy or clone this repository into Termux home, then run `bash install-android.sh`. NumPy availability depends on the Termux repository and architecture. Use `termux-setup-storage` for shared storage if needed.
+- iPhone/iPad and Android browsers: enable GitHub Pages from main branch `/docs`, then open the published page in Safari or Chrome. The standalone page inspects GLB structure locally; it does not repair or render meshes. Full editing requires the desktop engine. No native iOS app is included.
+- Desktop and Android shell use `forma verify car.glb` and `forma repair car.glb --out repaired.glb`.
+
+Platform installers and CI configuration are provided; only Linux tests were run during packaging. Browser and device compatibility are not yet verified.
+
+## Deployment release 2.2.2
+
+Upload the extracted contents (including hidden `.github` directory) to main. In Settings > Pages choose GitHub Actions as the source. The Pages workflow deploys the local-file GLB inspector. Create and push tag `v2.2.2` to build and publish Python wheel and source archive. GitHub Actions must be enabled. The desktop engine is not a native mobile app; Android Termux dependency availability varies. iOS uses the browser inspector only. No platform certification or real vehicle validation is claimed.
+
+```sh
+python -m pip install git+https://github.com/asserrano7433-bot/Forma-Automotive-3D.git
+forma doctor
+```
+
+## V2.3.0 experimental additions
+
+`forma paintlock original.glb candidate.glb` compares named mesh UVs, colors and supported material fields; exits 1 on differences. This is an audit, not automatic protection; topology changes or renamed meshes may trigger differences. It does not certify rendered appearance.
+
+`forma parts tire --size 0.65 --out tire.glb` creates a standalone procedural part (size in model units, conventionally meters). Wheel and tire are basic cylindrical geometry; other parts are block proxies, not reference-accurate models. No automatic placement or photo reconstruction. Existing platform support is unchanged.
+
+## V2.4 single-photo reconstruction adapter
+
+Install the official TripoSR backend separately following https://github.com/VAST-AI-Research/TripoSR instructions, including its dependencies and weights. Backend installation is not automated. Use its Python environment explicitly if separate:
+
+```bash
+forma reconstruct truck.jpg --backend ~/TripoSR --python ~/TripoSR/.venv/bin/python --device cpu --resolution 128 --out truck.glb
+```
+
+CPU is the conservative default; speed and memory on 8 GB Macs are unverified. CUDA and MPS are optional and depend on backend support. Single-view hidden surfaces are inferred. No guaranteed paint fidelity. Multi-view reconstruction and native mobile inference are not implemented. Adapter tests use a simulated backend, not actual AI inference.

@@ -1,0 +1,27 @@
+"""Adapter for a separately installed official TripoSR checkout."""
+import argparse, subprocess, tempfile, sys, os
+from pathlib import Path
+import trimesh
+
+def reconstruct(source, out, backend, python=sys.executable, device='cpu', resolution=128):
+    source, out, backend = map(lambda p: Path(p).expanduser().resolve(), (source,out,backend))
+    if not source.is_file() or source.suffix.lower() not in ('.png','.jpg','.jpeg','.webp'):
+        raise ValueError('Supply one PNG, JPEG or WebP photo')
+    if out.suffix.lower() != '.glb' or out.exists():
+        raise ValueError('Output must be a new GLB file')
+    if not (backend/'run.py').is_file():
+        raise ValueError('Provide an installed TripoSR checkout with --backend')
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run([python,str(backend/'run.py'),str(source),'--device',device,'--output-dir',tmp,'--mc-resolution',str(resolution),'--model-save-format','glb'],cwd=backend,check=True)
+        result=Path(tmp)/'0'/'mesh.glb'
+        scene=trimesh.load(result,force='scene')
+        if not scene.geometry or not any(len(g.faces) for g in scene.geometry.values()):
+            raise ValueError('Backend returned no mesh')
+        data=result.read_bytes()
+        with out.open('xb') as f: f.write(data)
+    return out
+
+def main(args):
+    p=argparse.ArgumentParser(prog='forma reconstruct'); p.add_argument('source'); p.add_argument('--out',required=True); p.add_argument('--backend',default=os.environ.get('FORMA_TRIPOSR','~/TripoSR')); p.add_argument('--python',default=sys.executable); p.add_argument('--device',choices=['cpu','cuda','mps'],default='cpu'); p.add_argument('--resolution',type=int,choices=[64,128,256],default=128); a=p.parse_args(args)
+    try: print(reconstruct(a.source,a.out,a.backend,a.python,a.device,a.resolution))
+    except (ValueError,OSError,subprocess.CalledProcessError) as e: p.exit(1,f'Reconstruction failed: {e}\n')
