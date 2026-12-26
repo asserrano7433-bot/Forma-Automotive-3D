@@ -1,3 +1,6 @@
+# GLB export repair (3.0 dev4)
+Forma tests a real GLB export before reconstruction and upgrades incompatible backend Trimesh when needed. Existing model weights are retained. The legacy upstream Trimesh pin is superseded when the export probe fails. No NumPy downgrade is required by this repair.
+
 # Storage optimization (3.0 dev3)
 Base installation remains lightweight; AI Fusion is optional. Run `forma storage` for cache and backend size auditing. Set `FORMA_CACHE` to an external directory before launch to share model storage across backend environments (existing explicit Hugging Face cache overrides are respected). The default 5 GiB cache limit is advisory, not enforced. No user files or cached weights are deleted automatically. Online weight loading checks free space; existing caches are not migrated. Dependency deduplication and GLB compression remain pending.
 

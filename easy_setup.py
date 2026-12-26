@@ -37,6 +37,8 @@ def healthy(root, exe):
 def ensure_ready(root, exe):
     if not healthy(root,exe): setup(root=root)
     else: weights(exe,root)
+    from export_health import repair_export
+    repair_export(exe,root)
 
 def free_space(root):
     parent=root
@@ -121,6 +123,8 @@ def setup(python=None, root=None):
     from ultimate import repair_runtime, diagnostics
     repair_runtime(exe,root)
     diagnostics(exe,root)
+    from export_health import repair_export
+    repair_export(exe,root)
     if not healthy(root,exe): raise ValueError('AI dependency validation failed. See setup log.')
     weights(exe,root)
     print('AI resources ready. Inference not yet tested.',flush=True)

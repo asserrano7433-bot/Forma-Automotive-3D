@@ -43,4 +43,8 @@ def main(args=None):
     print(json.dumps({'system':platform.system(),'architecture':platform.machine(),
         'total_ram':easy_setup.memory_bytes(),'available_ram_estimate':available_memory(),
         'resolution':easy_setup.auto_resolution()},indent=2))
-    if a.repair: repair_runtime(exe,root); diagnostics(exe,root)
+    if a.repair:
+        repair_runtime(exe,root)
+        diagnostics(exe,root)
+        from export_health import repair_export
+        repair_export(exe,root)

@@ -36,3 +36,6 @@ Optional isolated Depth Anything V2 Small adapter, batch model reuse, adaptive i
 
 ## 3.0.0.dev3
 Shared cache configuration, external storage support, cache and backend auditing, advisory limit and free-space checks. Four regression tests. No automatic deletion or compression.
+
+## 3.0.0.dev4
+GLB export preflight, targeted Trimesh upgrade, three regression tests. Hardware inference validation pending.
