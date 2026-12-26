@@ -1,11 +1,43 @@
-# Forma 2.7 — Desktop preview
+# Forma Automotive 3D — v2.8.3
+
+Local automotive photo-to-3D reconstruction and GLB inspection, repair and material editing.
+
+## Quick start
+
+Install Python 3.11, Git and Tkinter. On macOS, Homebrew can provide Python and matching Tkinter. Open Terminal and run:
+
+```bash
+python3.11 -m venv ~/forma-env
+source ~/forma-env/bin/activate
+python -m pip install --upgrade "git+https://github.com/asserrano7433-bot/Forma-Automotive-3D.git@upgrade/v2.8"
+python -m pip show forma-automotive-3d
+forma-gui
+```
+
+Choose a photo and output GLB, then click Generate. The first run prepares the external [TripoSR](https://github.com/VAST-AI-Research/TripoSR) backend and downloads model resources. Internet access, free disk space and compatible build tools are required. CPU is the default. Start with Balanced quality on an 8 GB Mac.
+
+## What's new
+
+- Automatic backend setup, cached weights and retry handling.
+- Backend environment backup, dependency import checks and disk preflight.
+- RAM-based quality selection and automatic preview.
+- Wheel-first dependency installation and targeted non-isolated torchmcubes builds.
+- Apple Silicon xatlas wheel preference, Homebrew build-tool discovery and CMake/Ninja checks.
+
+See [release notes](RELEASE.md) for details.
+
+The default branch contains v2.8.1; the [upgrade branch](https://github.com/asserrano7433-bot/Forma-Automotive-3D/tree/upgrade/v2.8) contains v2.8.3. Older wheel files in the repository are historical builds, not the current source version.
+
+## Existing features and commands
+
+### Desktop preview (introduced in 2.7)
 Run `forma-gui`, click Preview GLB, select a model, drag to rotate and scroll to zoom. This is a sampled wireframe, not a textured render. See RELEASE.md.
 
-# Forma Automotive 3D V2.6 — Visual Edition
+### Forma Automotive 3D V2.6 — Visual Edition
 
 Desktop GUI: install with existing installer, then run `forma-gui` or double-click Launch.command (Mac) / Launch.bat (Windows). Tkinter required (on Homebrew Python install matching python-tk; on Linux install python3-tk). Click Set up AI, select photo and output, then Generate. Python 3.11 and Git required for AI setup. CPU only in GUI. Mobile inspector remains separate; no native mobile reconstruction or interactive 3D preview.
 
-# Forma Automotive 3D 2.5.0 — Easy Setup
+### Forma Automotive 3D 2.5.0 — Easy Setup
 
 ## Quick start (desktop)
 
@@ -17,7 +49,7 @@ Run `forma setup` and approve the download. Then run `forma reconstruct picture.
 
 ## Previous commands and documentation
 
-# Forma Automotive 3D V2.5.0 — Universal release
+### Forma Automotive 3D V2.5.0 — Universal release
 
 Inspect, conservatively repair and edit selected PBR materials in GLB models.
 
@@ -62,7 +94,7 @@ Platform installers and CI configuration are provided; only Linux tests were run
 
 ## Deployment release 2.2.2
 
-Upload the extracted contents (including hidden `.github` directory) to main. In Settings > Pages choose GitHub Actions as the source. The Pages workflow deploys the local-file GLB inspector. Create and push tag `v2.7.0` to build and publish Python wheel and source archive. GitHub Actions must be enabled. The desktop engine is not a native mobile app; Android Termux dependency availability varies. iOS uses the browser inspector only. No platform certification or real vehicle validation is claimed.
+Upload the extracted contents (including hidden `.github` directory) to main. In Settings > Pages choose GitHub Actions as the source. The Pages workflow deploys the local-file GLB inspector. Create and push a tag matching the intended release version to build and publish Python wheel and source archive. GitHub Actions must be enabled. The desktop engine is not a native mobile app; Android Termux dependency availability varies. iOS uses the browser inspector only. No platform certification or real vehicle validation is claimed.
 
 ```sh
 python -m pip install git+https://github.com/asserrano7433-bot/Forma-Automotive-3D.git
@@ -77,7 +109,7 @@ forma doctor
 
 ## V2.4 single-photo reconstruction adapter
 
-Install the official TripoSR backend separately following https://github.com/VAST-AI-Research/TripoSR instructions, including its dependencies and weights. Backend installation is not automated. Use its Python environment explicitly if separate:
+Install the official TripoSR backend separately following https://github.com/VAST-AI-Research/TripoSR instructions, including its dependencies and weights. This describes the historical manual setup; current versions also provide automatic setup. Use its Python environment explicitly if separate:
 
 ```bash
 forma reconstruct truck.jpg --backend ~/TripoSR --python ~/TripoSR/.venv/bin/python --device cpu --resolution 128 --out truck.glb
@@ -86,4 +118,4 @@ forma reconstruct truck.jpg --backend ~/TripoSR --python ~/TripoSR/.venv/bin/pyt
 CPU is the conservative default; speed and memory on 8 GB Macs are unverified. CUDA and MPS are optional and depend on backend support. Single-view hidden surfaces are inferred. No guaranteed paint fidelity. Multi-view reconstruction and native mobile inference are not implemented. Adapter tests use a simulated backend, not actual AI inference.
 
 ## V2.8 automatic setup
-Choose a photo and click Generate. The default backend is prepared automatically, including cached model resources. First use requires internet and substantial storage. Existing Python 3.11 environments are reused. macOS Homebrew can supply Python and libomp; Git and system compiler tools remain prerequisites. CPU inference is the default. No real inference or macOS build has been validated for this release.
+Choose a photo and click Generate. The default backend is prepared automatically, including cached model resources. First use requires internet and substantial storage. Existing Python 3.11 environments are reused. macOS Homebrew can supply Python and libomp; Git and system compiler tools remain prerequisites. CPU inference is the default. Full native inference and macOS installation remain unverified.
