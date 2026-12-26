@@ -70,6 +70,9 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
                 solid,report=refine(solid,mask_from_photo(source),depth,lambda s:snapshot(s,preview_path) if preview_path else None,vehicle=vehicle)
                 print('Reference fit: '+json.dumps(report),flush=True)
             result=Path(tmp)/'solid.glb'
+            from surface_refine import refine_scene
+            print('Refining surfaces with sharp-edge protection',flush=True)
+            solid=refine_scene(solid)
             from clay_material import apply_clay
             apply_clay(solid)
             solid.export(str(result))
