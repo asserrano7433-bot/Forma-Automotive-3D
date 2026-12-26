@@ -47,8 +47,8 @@ def memory_bytes():
     except (OSError,ValueError,AttributeError,subprocess.SubprocessError): return None
 
 def auto_resolution():
-    ram=memory_bytes()
-    return 64 if ram is None or ram < 8*1024**3 else 128 if ram < 16*1024**3 else 256
+    from ultimate import adaptive_resolution, available_memory
+    return adaptive_resolution(memory_bytes(),available_memory())
 
 def tool_env(exe):
     env=os.environ.copy()
@@ -115,6 +115,9 @@ def setup(python=None, root=None):
     for tool in ('cmake','ninja'):
         if not shutil.which(tool,path=env['PATH']): raise ValueError(f'{tool} missing after installation; check setup log.')
     install_requirements(exe,root)
+    from ultimate import repair_runtime, diagnostics
+    repair_runtime(exe,root)
+    diagnostics(exe,root)
     if not healthy(root,exe): raise ValueError('AI dependency validation failed. See setup log.')
     weights(exe,root)
     print('AI resources ready. Inference not yet tested.',flush=True)

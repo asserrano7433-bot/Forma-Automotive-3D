@@ -1,3 +1,7 @@
+# Forma 3.0 Ultimate — development preview
+
+Run `forma ultimate` for hardware diagnostics or `forma ultimate --repair` to repair an existing TripoSR environment. The headless runtime pins are provisional; Gradio may still report conflicts. Automatic resolution considers estimated available memory. Persistent model loading and Metal acceleration are not implemented in this preview.
+
 # Forma Automotive 3D — v2.9.1 (development)
 
 Local automotive photo-to-3D reconstruction and GLB inspection, repair and material editing.

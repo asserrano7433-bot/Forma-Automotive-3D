@@ -27,3 +27,6 @@ Bound CPU library threads, preserve user overrides, stream validated GLB output,
 
 ## 2.9.2
 Override legacy xatlas 0.0.9 pin on Apple Silicon with binary 0.0.11; fail explicitly if unavailable instead of compiling the known failing legacy pin. Native inference pending.
+
+## 3.0.0.dev1
+Provisional coordinated headless runtime repair, ONNX support, visible diagnostics and memory-aware automatic resolution. Persistent inference and real hardware benchmarks remain pending.
