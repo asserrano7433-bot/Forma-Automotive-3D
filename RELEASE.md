@@ -30,3 +30,6 @@ Override legacy xatlas 0.0.9 pin on Apple Silicon with binary 0.0.11; fail expli
 
 ## 3.0.0.dev1
 Provisional coordinated headless runtime repair, ONNX support, visible diagnostics and memory-aware automatic resolution. Persistent inference and real hardware benchmarks remain pending.
+
+## 3.0.0.dev2
+Optional isolated Depth Anything V2 Small adapter, batch model reuse, adaptive image size, low-memory release, offline mode and four mocked regression tests. Depth maps are not yet fused into meshes; persistent TripoSR worker pending.

@@ -1,3 +1,6 @@
+## AI Fusion (3.0 dev2)
+Install the optional fusion extra in the Forma environment, NOT the TripoSR backend environment: `python -m pip install 'forma-automotive-3d[fusion] @ git+https://github.com/asserrano7433-bot/Forma-Automotive-3D.git@upgrade/v3.0'`. Run `forma fusion --report` or `forma fusion photo.jpg --out depth-results`. Multiple photos share one loaded model when memory permits. `--offline` uses cached weights only. Outputs are relative depth NumPy arrays, not refined GLBs. CPU default; no paid API. Actual model inference and memory benchmarks pending.
+
 # Forma 3.0 Ultimate — development preview
 
 Run `forma ultimate` for hardware diagnostics or `forma ultimate --repair` to repair an existing TripoSR environment. The headless runtime pins are provisional; Gradio may still report conflicts. Automatic resolution considers estimated available memory. Persistent model loading and Metal acceleration are not implemented in this preview.
