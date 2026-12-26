@@ -1,4 +1,4 @@
-# Forma Automotive 3D — v2.8.4
+# Forma Automotive 3D — v2.9.0 (development)
 
 Local automotive photo-to-3D reconstruction and GLB inspection, repair and material editing.
 
@@ -9,12 +9,16 @@ Install Python 3.11, Git and Tkinter. On macOS, Homebrew can provide Python and 
 ```bash
 python3.11 -m venv ~/forma-env
 source ~/forma-env/bin/activate
-python -m pip install --upgrade "git+https://github.com/asserrano7433-bot/Forma-Automotive-3D.git@upgrade/v2.8"
+python -m pip install --upgrade "git+https://github.com/asserrano7433-bot/Forma-Automotive-3D.git@upgrade/v2.9"
 python -m pip show forma-automotive-3d
 forma-gui
 ```
 
 Choose a photo and output GLB, then click Generate. The first run prepares the external [TripoSR](https://github.com/VAST-AI-Research/TripoSR) backend and downloads model resources. Internet access, free disk space and compatible build tools are required. CPU is the default. Start with Balanced quality on an 8 GB Mac.
+
+## One-click setup (2.9 development)
+
+Run `bash install.sh --ai` on macOS/Linux or `powershell -ExecutionPolicy Bypass -File install.ps1 -AI` on Windows from a checkout. Python, Git, Tkinter and system build tools remain prerequisites. Existing installs can run `forma oneclick --yes --launch`. Use `forma oneclick --report` for hardware diagnostics without downloads. Setup retries a failed dependency command once, preserves caches and reports errors. CPU remains the default; native inference is unverified.
 
 ## What's new
 

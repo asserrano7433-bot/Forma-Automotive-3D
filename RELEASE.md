@@ -18,3 +18,6 @@ Wheel-first dependency installation with isolated fallback for ordinary packages
 - Normalize expected temporary paths in tests and make fallback tests independent of host platform.
 - Add Apple Silicon xatlas fallback regression coverage.
 - Native inference remains unverified.
+
+## 2.9.0 — One-Click Edition (development)
+Opt-in AI setup and launch, hardware report, bounded dependency retry, and mocked regression tests. Native inference and platform installers remain unverified.
