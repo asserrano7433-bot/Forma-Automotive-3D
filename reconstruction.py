@@ -11,7 +11,7 @@ def inference_env(device):
             env.setdefault(key,threads)
     return env
 
-def reconstruct(source, out, backend, python=sys.executable, device='cpu', resolution=128, geometry_only=False, preview_path=None):
+def reconstruct(source, out, backend, python=sys.executable, device='cpu', resolution=128, geometry_only=False, preview_path=None, reference_lock=False, depth_path=None):
     source, out, backend = map(lambda p: Path(p).expanduser().resolve(), (source,out,backend))
     if not source.is_file() or source.suffix.lower() not in ('.png','.jpg','.jpeg','.webp'):
         raise ValueError('Supply one PNG, JPEG or WebP photo')
@@ -33,6 +33,14 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
             from solid_geometry import solid_scene
             print('Repairing solid geometry',flush=True)
             solid=solid_scene(scene)
+            if reference_lock:
+                import json
+                import numpy as np
+                from reference_lock import mask_from_photo, refine
+                depth=np.load(depth_path,allow_pickle=False) if depth_path else None
+                print('Comparing reference silhouette',flush=True)
+                solid,report=refine(solid,mask_from_photo(source),depth,lambda s:snapshot(s,preview_path) if preview_path else None)
+                print('Reference fit: '+json.dumps(report),flush=True)
             result=Path(tmp)/'solid.glb'
             solid.export(str(result))
             if preview_path: snapshot(solid,preview_path)
@@ -50,7 +58,7 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
     return out
 
 def main(args):
-    p=argparse.ArgumentParser(prog='forma reconstruct'); p.add_argument('source'); p.add_argument('--out'); p.add_argument('--backend',default=os.environ.get('FORMA_TRIPOSR','~/TripoSR')); p.add_argument('--python'); p.add_argument('--device',choices=['cpu','cuda','mps'],default='cpu'); p.add_argument('--resolution',type=int,choices=[64,128,256],default=None); p.add_argument('--geometry-only',action='store_true'); p.add_argument('--preview-path'); a=p.parse_args(args)
+    p=argparse.ArgumentParser(prog='forma reconstruct'); p.add_argument('source'); p.add_argument('--out'); p.add_argument('--backend',default=os.environ.get('FORMA_TRIPOSR','~/TripoSR')); p.add_argument('--python'); p.add_argument('--device',choices=['cpu','cuda','mps'],default='cpu'); p.add_argument('--resolution',type=int,choices=[64,128,256],default=None); p.add_argument('--geometry-only',action='store_true'); p.add_argument('--preview-path'); p.add_argument('--reference-lock',action='store_true'); p.add_argument('--depth-map'); a=p.parse_args(args)
     from easy_setup import backend_python, ensure_ready, auto_resolution
     exe=backend_python(Path(a.backend).expanduser())
     a.python=a.python or (str(exe) if exe.is_file() else sys.executable)
@@ -65,6 +73,6 @@ def main(args):
         else:
             ensure_ready(Path(a.backend).expanduser(),exe) if a.python==str(exe) else None
         started=time.monotonic()
-        print(reconstruct(a.source,a.out,a.backend,a.python,a.device,a.resolution,a.geometry_only,a.preview_path))
+        print(reconstruct(a.source,a.out,a.backend,a.python,a.device,a.resolution,a.geometry_only,a.preview_path,a.reference_lock,a.depth_map))
         print(f'Reconstruction and validation: {time.monotonic()-started:.1f}s',flush=True)
     except (ValueError,OSError,subprocess.CalledProcessError) as e: p.exit(1,f'Reconstruction failed: {e}\n')

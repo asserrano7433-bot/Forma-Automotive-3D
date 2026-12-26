@@ -8,7 +8,7 @@ def command(action, source='', output='', quality='Balanced', geometry_only=Fals
     if action=='reconstruct':
         if not source or not output: raise ValueError('Choose a photo and output file first.')
         if Path(output).exists(): raise ValueError('Choose a new output filename.')
-        return base+['reconstruct',source,'--out',output]+([] if quality=='Automatic' else ['--resolution',str({'Fast':64,'Balanced':128,'High':256}[quality])])+(['--geometry-only'] if geometry_only else [])
+        return base+['reconstruct',source,'--out',output]+([] if quality=='Automatic' else ['--resolution',str({'Fast':64,'Balanced':128,'High':256}[quality])])+(['--geometry-only','--reference-lock'] if geometry_only else [])
     raise ValueError('Unknown action')
 
 def main():

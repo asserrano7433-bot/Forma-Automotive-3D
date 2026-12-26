@@ -1,0 +1,70 @@
+"""Bounded orthographic reference fitting; no claims of calibrated camera recovery."""
+import numpy as np
+from PIL import Image, ImageDraw, ImageOps
+import trimesh
+
+def mask_from_photo(path, size=96):
+    with Image.open(path) as im:
+        im=ImageOps.exif_transpose(im).convert('RGBA')
+        im.thumbnail((size,size))
+        a=np.asarray(im)
+    mask=a[:,:,3]>127
+    if mask.all() or not mask.any(): return None
+    return mask
+
+def iou(a,b):
+    union=np.count_nonzero(a|b)
+    return float(np.count_nonzero(a&b)/union) if union else 0.
+
+def landmarks(mask):
+    """Silhouette extrema only, not semantic wheel detections."""
+    y,x=np.where(mask)
+    if not len(x): raise ValueError('Empty silhouette')
+    return {'left':int(x.min()),'right':int(x.max()),'roof':int(y.min()),'ground':int(y.max())}
+
+def raster(vertices,faces,shape,angle,stretch=1.):
+    h,w=shape
+    c,s=np.cos(angle),np.sin(angle)
+    v=vertices-vertices.mean(axis=0)
+    x=(v[:,0]*c+v[:,2]*s)*stretch
+    y=-v[:,1]
+    scale=min((w-4)/max(np.ptp(x),1e-9),(h-4)/max(np.ptp(y),1e-9))
+    xy=np.column_stack((x*scale+(w-1)/2,y*scale+(h-1)/2))
+    image=Image.new('1',(w,h)); draw=ImageDraw.Draw(image)
+    for face in faces: draw.polygon([tuple(p) for p in xy[face]],fill=1)
+    return np.asarray(image,dtype=bool)
+
+def refine(scene,mask,depth=None,callback=None):
+    """Fit bounded global horizontal scale; preserve topology and reject worse scores."""
+    mesh=scene.to_geometry()
+    if not isinstance(mesh,trimesh.Trimesh) or not mesh.is_volume: return scene,{'status':'skipped: not a single valid combined volume'}
+    if mask is None: return scene,{'status':'skipped: no alpha foreground mask'}
+    mask=np.asarray(mask,dtype=bool)
+    if not mask.any() or mask.all(): return scene,{'status':'skipped: invalid mask'}
+    # Normalize crop to remove unknown image translation and scale.
+    y,x=np.where(mask); mask=mask[y.min():y.max()+1,x.min():x.max()+1]
+    mask=np.asarray(Image.fromarray(mask).resize((max(8,round(88*mask.shape[1]/max(mask.shape))),max(8,round(88*mask.shape[0]/max(mask.shape)))),Image.Resampling.NEAREST))
+    mask=np.pad(mask,2)
+    # Limit runtime: skip expensive meshes rather than use incomplete triangle coverage.
+    if len(mesh.faces)>60000: return scene,{'status':'skipped: mesh exceeds fitting budget'}
+    v=np.asarray(mesh.vertices); faces=mesh.faces
+    angles=np.arange(8)*np.pi/4
+    baseline,angle=max((iou(mask,raster(v,faces,mask.shape,a)),a) for a in angles)
+    best=baseline; factor=1.
+    for k in (0.9,0.95,1.05,1.1):
+        score=iou(mask,raster(v,faces,mask.shape,angle,k))
+        if score>best+0.005: best,factor=score,k
+    report={'status':'unchanged','baseline_iou':baseline,'final_iou':baseline,'landmarks':landmarks(mask),'depth_used':False}
+    # Depth is diagnostic only until a calibrated visibility/depth renderer exists.
+    if depth is not None:
+        d=np.asarray(depth)
+        if d.ndim==2 and np.isfinite(d).all(): report['relative_depth_range']=float(np.ptp(d))
+    if factor!=1.:
+        candidate=mesh.copy()
+        axis=np.array([np.cos(angle),0,np.sin(angle)])
+        center=v.mean(axis=0)
+        candidate.vertices=v+((v-center)@axis)[:,None]*axis[None,:]*(factor-1)
+        if candidate.is_volume:
+            scene=trimesh.Scene(candidate); report.update(status='refined',final_iou=best,scale=factor)
+            if callback: callback(scene)
+    return scene,report
