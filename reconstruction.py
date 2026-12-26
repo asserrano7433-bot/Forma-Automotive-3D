@@ -80,6 +80,10 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
                 mask=prepare_mask(source,python,backend,tmp)
                 print('Reference foreground mask: '+('available' if mask is not None else 'unavailable'),flush=True)
                 solid,report=refine(solid,mask,depth,lambda s:snapshot(s,preview_path) if preview_path else None,vehicle=vehicle)
+                comparison=report.pop('comparison_mask',None)
+                if comparison is not None and preview_path:
+                    comparison_path=Path(preview_path).with_name('comparison.json')
+                    comparison_path.write_text(json.dumps(dict(mask=comparison,report=report)))
                 print('Reference fit: '+json.dumps(report),flush=True)
             aligned=solid.copy()
             result=Path(tmp)/'solid.glb'
