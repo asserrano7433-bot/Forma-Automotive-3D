@@ -80,6 +80,11 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
             checked=trimesh.load(result,force='scene')
             if not checked.geometry or not all(isinstance(g,trimesh.Trimesh) and g.is_volume for g in checked.geometry.values()):
                 raise ValueError('Exported GLB did not preserve closed volumes')
+            from quality_report import inspect_quality
+            import json
+            quality=inspect_quality(checked)
+            print('Precision export audit: '+json.dumps(quality),flush=True)
+            if not quality['closed_volume_pass']: raise ValueError('Precision export integrity audit failed')
             del checked
             del solid
         del scene

@@ -155,3 +155,7 @@ CPU is the conservative default; speed and memory on 8 GB Macs are unverified. C
 
 ## V2.8 automatic setup
 Choose a photo and click Generate. The default backend is prepared automatically, including cached model resources. First use requires internet and substantial storage. Existing Python 3.11 environments are reused. macOS Homebrew can supply Python and libomp; Git and system compiler tools remain prerequisites. CPU inference is the default. Full native inference and macOS installation remain unverified.
+
+## Precision Automotive Edition
+
+See [precision quality target](PRECISION_TARGET.md) for acceptance criteria and current limitations.
