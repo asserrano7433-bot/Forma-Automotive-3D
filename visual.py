@@ -8,26 +8,30 @@ def command(action, source='', output='', quality='Balanced', geometry_only=Fals
     if action=='reconstruct':
         if not source or not output: raise ValueError('Choose a photo and output file first.')
         if Path(output).exists(): raise ValueError('Choose a new output filename.')
-        return base+['reconstruct',source,'--out',output]+([] if quality=='Automatic' else ['--resolution',str({'Fast':64,'Balanced':128,'High':256}[quality])])+(['--geometry-only','--reference-lock'] if geometry_only else [])+['--vehicle',vehicle]
+        photos=[source] if isinstance(source,str) else list(source)
+        return base+['reconstruct',photos[0],'--out',output]+[arg for p in photos[1:] for arg in ('--reference-photo',p)]+([] if quality=='Automatic' else ['--resolution',str({'Fast':64,'Balanced':128,'High':256}[quality])])+(['--geometry-only','--reference-lock'] if geometry_only else [])+['--vehicle',vehicle]
     raise ValueError('Unknown action')
 
 def main():
     import tkinter as tk
     from tkinter import ttk, filedialog, messagebox
     root=tk.Tk(); root.title('Forma Automotive 3D — Visual Edition'); root.geometry('720x530')
+    photos=[]
     source=tk.StringVar(); output=tk.StringVar(); quality=tk.StringVar(value='Automatic'); status=tk.StringVar(value='Ready'); events=queue.Queue()
     frame=ttk.Frame(root,padding=20); frame.pack(fill='both',expand=True)
     ttk.Label(frame,text='FORMA / Picture to 3D',font=('TkDefaultFont',20,'bold')).pack(anchor='w')
-    ttk.Label(frame,text='Choose a photo and generate. First use prepares AI automatically.').pack(anchor='w',pady=8)
+    ttk.Label(frame,text='Choose one or multiple photos of the same vehicle and generate. First use prepares AI automatically.').pack(anchor='w',pady=8)
     def choose():
-        p=filedialog.askopenfilename(filetypes=[('Photos','*.jpg *.jpeg *.png *.webp')]);
+        p=filedialog.askopenfilenames(filetypes=[('Photos','*.jpg *.jpeg *.png *.webp')]);
         if p:
             from build_preview import output_name
-            source.set(p); output.set(str(output_name(p)))
+            photos[:]=p
+            source.set(p[0]); output.set(str(output_name(p[0])))
+            status.set(f'{len(p)} reference photos selected')
     def save():
         p=filedialog.asksaveasfilename(defaultextension='.glb',filetypes=[('GLB','*.glb')]);
         if p: output.set(p)
-    for label,var,fn in [('Photo',source,choose),('Save model as',output,save)]:
+    for label,var,fn in [('Reference photos',source,choose),('Save model as',output,save)]:
         ttk.Label(frame,text=label).pack(anchor='w'); row=ttk.Frame(frame); row.pack(fill='x',pady=4); ttk.Entry(row,textvariable=var).pack(side='left',fill='x',expand=True); ttk.Button(row,text='Browse',command=fn).pack(side='right')
     ttk.Label(frame,text='Quality (CPU)').pack(anchor='w'); ttk.Combobox(frame,textvariable=quality,values=['Automatic','Fast','Balanced','High'],state='readonly').pack(anchor='w')
     geometry_only=tk.BooleanVar(value=True)
@@ -44,7 +48,7 @@ def main():
     def start(action):
         nonlocal build, preview_dir
         if action=='setup' and not messagebox.askyesno('AI setup','Download external AI dependencies? Large downloads may be required.'): return
-        try: cmd=command(action,source.get(),output.get(),quality.get(),geometry_only.get(),vehicle.get())
+        try: cmd=command(action,photos if photos and source.get()==photos[0] else source.get(),output.get(),quality.get(),geometry_only.get(),vehicle.get())
         except ValueError as e: messagebox.showerror('Forma',str(e)); return
         for b in (generate,): b.configure(state='disabled')
         status.set('Working…'); log.delete('1.0','end')
