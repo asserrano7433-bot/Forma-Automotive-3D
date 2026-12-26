@@ -1,7 +1,25 @@
-# Forma Automotive 3D
-Reusable assistant instructions: SKILL.md. Local CLI: forma.py.
-Install dependencies: python3 -m pip install -r requirements.txt
-Inspect: python3 forma.py verify car.glb
-Conservative cleanup: python3 forma.py repair car.glb --out car_v2.glb
-Re-export: python3 forma.py export car.glb --out car_v3.glb
-Cleanup removes duplicate and degenerate faces and unused vertices; it does not reconstruct missing parts or guarantee texture fidelity. No paid services are called. Keep original files. The CLI is not a complete photo-to-3D engine or installed ChatGPT plugin.
+# Forma Automotive 3D V2.1
+
+Inspect, conservatively repair and edit selected PBR materials in GLB models.
+
+## Install
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+```
+
+## Usage
+
+```sh
+forma-auto verify car.glb
+forma-auto repair car.glb --out repaired.glb
+forma-material car.glb
+forma-material car.glb --mesh trim --preset chrome --out chrome.glb
+forma-material car.glb --mesh windows --preset glass --out glass.glb
+forma-material car.glb --mesh tires --preset rubber --out rubber.glb
+python -m unittest test_materials -v
+```
+
+Use actual mesh names from the listing. Choose fresh output paths. Material edits require PBR texture visuals; shared geometry instances can be affected. UV and texture maps are retained in memory, but complete round-trip fidelity is not guaranteed. Photo reconstruction, full PaintLock, USDZ and automatic component recognition are not implemented. No paid services are called. See SKILL.md for assistant workflow instructions.
