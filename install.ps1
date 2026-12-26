@@ -1,11 +1,18 @@
 param([switch]$AI)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-py -3 -m venv .venv
-if ($LASTEXITCODE -ne 0) { throw 'Python 3.10+ required' }
-& .\.venv\Scripts\python.exe -m pip install .
+$envPath = Join-Path $HOME 'forma-env'
+$python = Join-Path $envPath 'Scripts\python.exe'
+if (!(Test-Path $python)) {
+    py -3.11 -m venv $envPath
+    if ($LASTEXITCODE -ne 0) { throw 'Install Python 3.11 first' }
+}
+& $python -m pip install --upgrade '.[web]'
 if ($LASTEXITCODE -ne 0) { throw 'Installation failed' }
-& .\.venv\Scripts\forma.exe doctor
-
-if ($LASTEXITCODE -ne 0) { throw 'Diagnostics failed' }
-if ($AI) { & .\.venv\Scripts\forma.exe oneclick --yes --launch; if ($LASTEXITCODE -ne 0) { throw 'AI setup failed' } }
+& $python -m pip check
+if ($LASTEXITCODE -ne 0) { throw 'Dependency check failed' }
+if ($AI) {
+    & $python -m unified oneclick --yes
+    if ($LASTEXITCODE -ne 0) { throw 'AI setup failed' }
+    & $python -m launcher
+}
