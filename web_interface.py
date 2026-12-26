@@ -7,7 +7,7 @@ app=Flask(__name__)
 app.config['MAX_CONTENT_LENGTH']=100*1024*1024
 lock=threading.Lock()
 PAGE="""<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forma Precision</title><style>
-*{box-sizing:border-box}body{margin:0;background:#101318;color:#edf0f4;font:15px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}h1{font-size:26px;margin:0}small,p{color:#aeb8c5}section{background:#1b2028;border:1px solid #303947;border-radius:14px;padding:20px;margin-bottom:16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}button{background:#b9d5ff;color:#122238;border:0;border-radius:8px;padding:14px;font-weight:700;cursor:pointer}button:disabled{opacity:.5}progress{width:100%;height:16px;accent-color:#82b6ff}#photos{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#photos img{width:90px;height:72px;object-fit:cover;border-radius:6px}pre{white-space:pre-wrap;overflow:auto;max-height:240px;font-size:12px;color:#b9c6d6}a{color:#b9d5ff}@media(max-width:650px){.grid{grid-template-columns:1fr}main{padding:14px}}</style></head><body><main><header><h1>FORMA / Precision</h1><small>Local reconstruction</small></header><div class="grid"><section><h2>Reference photographs</h2><form id="form" enctype="multipart/form-data"><input id="files" type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple required><div id="photos"></div><p id="count">Select photographs of one vehicle.</p><button id="build">Generate clay model</button></form></section><section><h2>Live geometry</h2><canvas id="mesh" width="640" height="420" style="width:100%;background:#101318;border-radius:8px;touch-action:none;cursor:grab"></canvas><p id="meshstatus">Waiting for initial mesh</p><button type="button" id="rotate">Pause rotation</button> <button type="button" id="reset">Reset camera</button><p>Drag to orbit · Shift-drag to pan · Scroll or pinch to zoom</p><p>Opaque matte clay · GLB</p><p>Primary-image mesh; multi-view fusion pending.</p><a id="download" hidden>Download GLB</a></section></div><section><h2 id="stage">Ready</h2><progress id="bar" max="100" value="0"></progress><p id="detail">Waiting for photographs.</p><pre id="log" aria-live="polite"></pre></section></main><script>
+*{box-sizing:border-box}body{margin:0;background:#101318;color:#edf0f4;font:15px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}h1{font-size:26px;margin:0}small,p{color:#aeb8c5}section{background:#1b2028;border:1px solid #303947;border-radius:14px;padding:20px;margin-bottom:16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}button{background:#b9d5ff;color:#122238;border:0;border-radius:8px;padding:14px;font-weight:700;cursor:pointer}button:disabled{opacity:.5}progress{width:100%;height:16px;accent-color:#82b6ff}#photos{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#photos img{width:90px;height:72px;object-fit:cover;border-radius:6px}pre{white-space:pre-wrap;overflow:auto;max-height:240px;font-size:12px;color:#b9c6d6}a{color:#b9d5ff}@media(max-width:650px){.grid{grid-template-columns:1fr}main{padding:14px}}</style></head><body><main><header><h1>FORMA / Precision</h1><small>Local reconstruction</small></header><div class="grid"><section><h2>Reference photographs</h2><form id="form" enctype="multipart/form-data"><input id="files" type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple required><div id="photos"></div><p id="count">Select photographs of one vehicle.</p><p><label>Geometry quality <select name="resolution"><option value="auto">Automatic (memory-aware)</option><option value="128">Standard 128</option><option value="256">High 256</option><option value="384">Precision 384</option><option value="512">Ultra 512 (high memory)</option></select></label></p><button id="build">Generate clay model</button></form></section><section><h2>Live geometry</h2><canvas id="mesh" width="640" height="420" style="width:100%;background:#101318;border-radius:8px;touch-action:none;cursor:grab"></canvas><p id="meshstatus">Waiting for initial mesh</p><button type="button" id="rotate">Pause rotation</button> <button type="button" id="reset">Reset camera</button><p>Drag to orbit · Shift-drag to pan · Scroll or pinch to zoom</p><p>Opaque matte clay · GLB</p><p>Primary-image mesh; multi-view fusion pending.</p><a id="download" hidden>Download GLB</a></section></div><section><h2 id="stage">Ready</h2><progress id="bar" max="100" value="0"></progress><p id="detail">Waiting for photographs.</p><pre id="log" aria-live="polite"></pre></section></main><script>
 const form=document.querySelector('#form'),files=document.querySelector('#files'),photos=document.querySelector('#photos'),bar=document.querySelector('#bar'),stage=document.querySelector('#stage'),detail=document.querySelector('#detail'),log=document.querySelector('#log'),build=document.querySelector('#build'),download=document.querySelector('#download');let urls=[];let triangles=[],angle=0,rotating=true,pitch=.35,zoom=1,panX=0,panY=0;const canvas=document.querySelector('#mesh'),ctx=canvas.getContext('2d');document.querySelector('#rotate').onclick=e=>{rotating=!rotating;e.target.textContent=rotating?'Pause rotation':'Resume rotation'};const pointers=new Map();let lastDistance=0;
 function stopRotation(){rotating=false;document.querySelector('#rotate').textContent='Resume rotation'}
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);stopRotation();lastDistance=0};
@@ -48,11 +48,12 @@ import uuid
 import shutil
 from flask import jsonify
 jobs={}
-def job_worker(job,root,paths):
+def job_worker(job,root,paths,resolution):
     try:
         out=root/'vehicle.glb'
         cmd=[sys.executable,'-u','-m','unified','reconstruct',str(paths[0]),'--out',str(out),'--geometry-only','--reference-lock','--preview-path',str(root/'mesh.json')]
         for path in paths[1:]: cmd+=['--reference-photo',str(path)]
+        if resolution!='auto': cmd+=['--resolution',resolution]
         with subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace') as proc:
             for line in proc.stdout:
                 job['log']=(job['log']+line)[-16000:]
@@ -73,6 +74,8 @@ def start_job():
     if not lock.acquire(blocking=False): return 'Another reconstruction is running',409
     root=None
     try:
+        resolution=request.form.get('resolution','auto')
+        if resolution not in ('auto','128','256','384','512'): raise ValueError('Invalid geometry quality')
         for old in jobs.values(): shutil.rmtree(old['root'],ignore_errors=True)
         jobs.clear()
         root=Path(tempfile.mkdtemp(prefix='forma-job-')); paths=[]
@@ -83,7 +86,7 @@ def start_job():
         key=uuid.uuid4().hex
         job=dict(root=root,state='running',stage='Preparing AI',progress=None,log='')
         jobs[key]=job
-        threading.Thread(target=job_worker,args=(job,root,paths),daemon=True).start()
+        threading.Thread(target=job_worker,args=(job,root,paths,resolution),daemon=True).start()
         return jsonify(id=key)
     except Exception as exc:
         if root: shutil.rmtree(root,ignore_errors=True)
