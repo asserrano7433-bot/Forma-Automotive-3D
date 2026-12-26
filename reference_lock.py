@@ -22,12 +22,13 @@ def landmarks(mask):
     if not len(x): raise ValueError('Empty silhouette')
     return {'left':int(x.min()),'right':int(x.max()),'roof':int(y.min()),'ground':int(y.max())}
 
-def raster(vertices,faces,shape,angle,stretch=1.):
+def raster(vertices,faces,shape,angle,stretch=1.,pitch=0.):
     h,w=shape
     c,s=np.cos(angle),np.sin(angle)
     v=vertices-(vertices.min(axis=0)+vertices.max(axis=0))/2
     x=(v[:,0]*c+v[:,2]*s)*stretch
-    y=-v[:,1]
+    z=-v[:,0]*s+v[:,2]*c
+    y=-(v[:,1]*np.cos(pitch)-z*np.sin(pitch))
     scale=min((w-4)/max(np.ptp(x),1e-9),(h-4)/max(np.ptp(y),1e-9))
     x=x-(x.min()+x.max())/2
     y=y-(y.min()+y.max())/2
@@ -94,6 +95,21 @@ def refine(scene,mask,depth=None,callback=None,vehicle='unknown'):
     report['comparison_mask']=np.where(mask & projected,1,np.where(mask,2,np.where(projected,3,0))).tolist()
     return scene,report
 
+def camera_search(vertices,faces,mask):
+    """Bounded orthographic yaw/pitch search, followed by local refinement."""
+    best=(-1.,0.,0.)
+    for pitch in np.radians([-20,0,20,40]):
+        for yaw in np.arange(16)*np.pi/8:
+            score=iou(mask,raster(vertices,faces,mask.shape,yaw,pitch=pitch))
+            if score>best[0]: best=(score,yaw,pitch)
+    _,yaw,pitch=best
+    for dy in np.radians([-10,0,10]):
+        for dp in np.radians([-10,0,10]):
+            a,p=yaw+dy,pitch+dp
+            score=iou(mask,raster(vertices,faces,mask.shape,a,pitch=p))
+            if score>best[0]: best=(score,a,p)
+    return best
+
 def silhouette_audit(scene,mask):
     """Recompute outline agreement on the actual exported geometry."""
     if mask is None or not mask.any() or mask.all(): return None
@@ -106,8 +122,5 @@ def silhouette_audit(scene,mask):
     if len(mesh.faces)>30000:
         try: mesh=mesh.simplify_quadric_decimation(face_count=30000)
         except (ImportError,ValueError,RuntimeError): return None
-    score,angle=max((iou(mask,raster(mesh.vertices,mesh.faces,mask.shape,a)),a) for a in np.arange(16)*np.pi/8)
-    for a in angle+np.linspace(-np.pi/8,np.pi/8,9):
-        s=iou(mask,raster(mesh.vertices,mesh.faces,mask.shape,a))
-        if s>score: score,angle=s,a
+    score,_,_=camera_search(mesh.vertices,mesh.faces,mask)
     return float(score)
