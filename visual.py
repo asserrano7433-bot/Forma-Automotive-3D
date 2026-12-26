@@ -31,15 +31,20 @@ def main():
     buttons=ttk.Frame(frame); buttons.pack(fill='x',pady=12)
     log=tk.Text(frame,height=12,wrap='word'); log.pack(fill='both',expand=True)
     ttk.Label(frame,textvariable=status).pack(anchor='w')
+    build=None
     def start(action):
+        nonlocal build
         if action=='setup' and not messagebox.askyesno('AI setup','Download external AI dependencies? Large downloads may be required.'): return
         try: cmd=command(action,source.get(),output.get(),quality.get())
         except ValueError as e: messagebox.showerror('Forma',str(e)); return
         for b in (generate,): b.configure(state='disabled')
         status.set('Working…'); log.delete('1.0','end')
+        from build_window import BuildWindow
+        if build is not None: build.window.destroy()
+        build=BuildWindow(root,source.get())
         def worker():
             try:
-                with subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace') as p:
+                with subprocess.Popen([cmd[0],'-u',*cmd[1:]],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace') as p:
                     for line in p.stdout: events.put(('log',line))
                     events.put(('done',(p.wait(),cmd[cmd.index('--out')+1] if '--out' in cmd else None)))
             except Exception as e: events.put(('log',str(e))); events.put(('done',(1,None)))
@@ -57,9 +62,12 @@ def main():
     def poll():
         while not events.empty():
             kind,val=events.get()
-            if kind=='log': log.insert('end',val); log.see('end')
+            if kind=='log':
+                log.insert('end',val); log.see('end')
+                if build is not None: build.append(val)
             else:
                 val,finished_path=val
+                if build is not None: build.finish(val)
                 status.set('Finished' if val==0 else 'Could not finish — see details; retry after correcting the issue'); generate.configure(state='normal')
                 if val==0 and finished_path:
                     try:

@@ -42,3 +42,6 @@ GLB export preflight, targeted Trimesh upgrade, three regression tests. Hardware
 
 ## 3.0.0.dev5
 Windows cache fix, legacy cache override handling, headless dependency filtering, compatible Trimesh constraints, deterministic memory tests and independent CI jobs. Three additional regression tests.
+
+## 3.0.0.dev6
+Live build monitor and three stage-parser tests; unbuffered CLI output. No additional AI downloads.

@@ -1,3 +1,6 @@
+# Live Build Window (3.0 dev6)
+Generate opens a lightweight Tk monitor with source thumbnail, elapsed time, observed log stages, scrolling output and final status. Progress is indeterminate; no live intermediate mesh is generated. Existing final GLB preview remains available. No new dependencies.
+
 # Stability update (3.0 dev5)
 Fix Windows custom cache lookup, respect legacy cache overrides, avoid installing optional upstream Gradio in new headless setups, constrain Trimesh and isolate memory tests from host conditions. Existing Gradio installations are not removed and may still conflict. AI weights and user files are preserved. Cache eviction, persistent inference and GPU support remain pending.
 
