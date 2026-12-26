@@ -6,7 +6,12 @@ from werkzeug.utils import secure_filename
 app=Flask(__name__)
 app.config['MAX_CONTENT_LENGTH']=100*1024*1024
 lock=threading.Lock()
-PAGE="""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forma Precision</title><h1>Forma Precision</h1><p>Choose photographs of one vehicle. Processing runs on this computer. Current mesh uses a primary photo.</p><form method="post" enctype="multipart/form-data"><input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple required><button>Generate clay GLB</button></form>"""
+PAGE="""<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forma Precision</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101318;color:#edf0f4;font:15px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}h1{font-size:26px;margin:0}small,p{color:#aeb8c5}section{background:#1b2028;border:1px solid #303947;border-radius:14px;padding:20px;margin-bottom:16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}button{background:#b9d5ff;color:#122238;border:0;border-radius:8px;padding:14px;font-weight:700;cursor:pointer}button:disabled{opacity:.5}progress{width:100%;height:16px;accent-color:#82b6ff}#photos{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#photos img{width:90px;height:72px;object-fit:cover;border-radius:6px}pre{white-space:pre-wrap;overflow:auto;max-height:240px;font-size:12px;color:#b9c6d6}a{color:#b9d5ff}@media(max-width:650px){.grid{grid-template-columns:1fr}main{padding:14px}}</style></head><body><main><header><h1>FORMA / Precision</h1><small>Local reconstruction</small></header><div class="grid"><section><h2>Reference photographs</h2><form id="form" enctype="multipart/form-data"><input id="files" type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple required><div id="photos"></div><p id="count">Select photographs of one vehicle.</p><button id="build">Generate clay model</button></form></section><section><h2>Output</h2><p>Opaque matte clay · GLB</p><p>Primary-image mesh; multi-view fusion pending.</p><a id="download" hidden>Download GLB</a></section></div><section><h2 id="stage">Ready</h2><progress id="bar" max="100" value="0"></progress><p id="detail">Waiting for photographs.</p><pre id="log" aria-live="polite"></pre></section></main><script>
+const form=document.querySelector('#form'),files=document.querySelector('#files'),photos=document.querySelector('#photos'),bar=document.querySelector('#bar'),stage=document.querySelector('#stage'),detail=document.querySelector('#detail'),log=document.querySelector('#log'),build=document.querySelector('#build'),download=document.querySelector('#download');let urls=[];
+files.onchange=()=>{urls.forEach(u=>URL.revokeObjectURL(u));urls=[];photos.replaceChildren();for(const f of Array.from(files.files).slice(0,36)){let u=URL.createObjectURL(f);urls.push(u);let im=document.createElement('img');im.src=u;im.alt=f.name;photos.append(im)}document.querySelector('#count').textContent=files.files.length+' photographs selected'};
+form.onsubmit=async e=>{e.preventDefault();build.disabled=true;download.hidden=true;bar.removeAttribute('value');stage.textContent='Uploading / preparing';detail.textContent='Waiting for backend stages';log.textContent='';try{let response=await fetch('/jobs',{method:'POST',body:new FormData(form)});if(!response.ok)throw Error(await response.text());let job=await response.json();while(true){await new Promise(r=>setTimeout(r,1000));let res=await fetch('/jobs/'+job.id);if(!res.ok)throw Error('Status unavailable');let s=await res.json();stage.textContent=s.stage;detail.textContent=s.state;log.textContent=s.log;log.scrollTop=log.scrollHeight;if(s.progress===null)bar.removeAttribute('value');else bar.value=s.progress;if(s.state==='finished'){download.href='/jobs/'+job.id+'/download';download.hidden=false;break}if(s.state==='failed')break}}catch(err){stage.textContent='Failed';detail.textContent=err.message;bar.value=0}finally{build.disabled=false}};
+</script></body></html>"""
 @app.route('/',methods=['GET','POST'])
 def index():
     if request.method=='GET': return render_template_string(PAGE)
@@ -30,3 +35,62 @@ def index():
     finally: lock.release()
 def main():
     app.run(host='127.0.0.1',port=8765,debug=False)
+
+# One local job at a time; completed output retained until next job.
+import uuid
+import shutil
+from flask import jsonify
+jobs={}
+def job_worker(job,root,paths):
+    try:
+        out=root/'vehicle.glb'
+        cmd=[sys.executable,'-u','-m','unified','reconstruct',str(paths[0]),'--out',str(out),'--geometry-only','--reference-lock']
+        for path in paths[1:]: cmd+=['--reference-photo',str(path)]
+        with subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace') as proc:
+            for line in proc.stdout:
+                job['log']=(job['log']+line)[-16000:]
+                for marker,label in [('Preparing','Preparing AI'),('Reference viewpoint','Analyzing photographs'),('Feature overlap','Matching photographs'),('Running model','AI reconstruction'),('Extracting mesh','Extracting mesh'),('Repairing solid','Repairing geometry'),('Refining surfaces','Refining surfaces'),('Precision export audit','Validating GLB')]:
+                    if marker.lower() in line.lower(): job['stage']=label
+            code=proc.wait()
+        if code or not out.is_file(): raise RuntimeError('Backend did not produce a valid output')
+        job.update(state='finished',stage='Complete',progress=100)
+    except Exception as exc:
+        job.update(state='failed',stage='Reconstruction failed',progress=0)
+        job['log']+=str(exc)
+    finally: lock.release()
+
+@app.post('/jobs')
+def start_job():
+    files=request.files.getlist('photos')
+    if not 1<=len(files)<=36: return 'Choose 1–36 photos',400
+    if not lock.acquire(blocking=False): return 'Another reconstruction is running',409
+    root=None
+    try:
+        for old in jobs.values(): shutil.rmtree(old['root'],ignore_errors=True)
+        jobs.clear()
+        root=Path(tempfile.mkdtemp(prefix='forma-job-')); paths=[]
+        for i,file in enumerate(files):
+            name=secure_filename(file.filename or '')
+            if Path(name).suffix.lower() not in ('.jpg','.jpeg','.png','.webp'): raise ValueError('Unsupported photo')
+            path=root/f'{i}-{name}'; file.save(path); paths.append(path)
+        key=uuid.uuid4().hex
+        job=dict(root=root,state='running',stage='Preparing AI',progress=None,log='')
+        jobs[key]=job
+        threading.Thread(target=job_worker,args=(job,root,paths),daemon=True).start()
+        return jsonify(id=key)
+    except Exception as exc:
+        if root: shutil.rmtree(root,ignore_errors=True)
+        lock.release()
+        return str(exc),400
+
+@app.get('/jobs/<key>')
+def job_status(key):
+    job=jobs.get(key)
+    if job is None: return 'Unknown job',404
+    return jsonify({k:v for k,v in job.items() if k!='root'})
+
+@app.get('/jobs/<key>/download')
+def job_download(key):
+    job=jobs.get(key)
+    if not job or job['state']!='finished': return 'Not ready',404
+    return send_file(job['root']/'vehicle.glb',as_attachment=True,download_name='vehicle.glb')
