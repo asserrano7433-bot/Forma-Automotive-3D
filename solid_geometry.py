@@ -34,6 +34,23 @@ def close_boundary_loops(mesh):
     trimesh.repair.fix_normals(candidate)
     return candidate if candidate.is_volume else mesh
 
+def precision_weld(mesh):
+    """Try progressively coarser vertex welding, retaining all faces."""
+    if mesh.is_watertight: return mesh
+    extent=float(max(mesh.extents))
+    if not np.isfinite(extent) or extent<=0: return mesh
+    for tolerance in (1e-7,1e-6,1e-5,1e-4):
+        candidate=mesh.copy()
+        digits=int(np.ceil(-np.log10(extent*tolerance)))
+        candidate.merge_vertices(digits_vertex=digits)
+        if not candidate.nondegenerate_faces().all() or not candidate.unique_faces().all(): continue
+        if candidate.is_watertight:
+            trimesh.repair.fix_normals(candidate,multibody=True)
+            if candidate.is_volume:
+                print(f'Precision welding: {len(mesh.vertices)-len(candidate.vertices)} vertices joined; all faces retained',flush=True)
+                return candidate
+    return mesh
+
 def solid_scene(scene, allow_open=False):
     try:
         import networkx
@@ -50,6 +67,7 @@ def solid_scene(scene, allow_open=False):
         mesh.merge_vertices()
         mesh.update_faces(mesh.nondegenerate_faces() & mesh.unique_faces())
         mesh.remove_unreferenced_vertices()
+        mesh=precision_weld(mesh)
         for part in mesh.split(only_watertight=False,engine='networkx'):
             trimesh.repair.fix_winding(part)
             trimesh.repair.fill_holes(part)
