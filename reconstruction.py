@@ -22,6 +22,10 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
     return out
 
 def main(args):
-    p=argparse.ArgumentParser(prog='forma reconstruct'); p.add_argument('source'); p.add_argument('--out',required=True); p.add_argument('--backend',default=os.environ.get('FORMA_TRIPOSR','~/TripoSR')); p.add_argument('--python',default=sys.executable); p.add_argument('--device',choices=['cpu','cuda','mps'],default='cpu'); p.add_argument('--resolution',type=int,choices=[64,128,256],default=128); a=p.parse_args(args)
+    p=argparse.ArgumentParser(prog='forma reconstruct'); p.add_argument('source'); p.add_argument('--out'); p.add_argument('--backend',default=os.environ.get('FORMA_TRIPOSR','~/TripoSR')); p.add_argument('--python'); p.add_argument('--device',choices=['cpu','cuda','mps'],default='cpu'); p.add_argument('--resolution',type=int,choices=[64,128,256],default=128); a=p.parse_args(args)
+    from easy_setup import backend_python
+    exe=backend_python(Path(a.backend).expanduser())
+    a.python=a.python or (str(exe) if exe.is_file() else sys.executable)
+    a.out=a.out or str(Path(a.source).with_suffix('.glb'))
     try: print(reconstruct(a.source,a.out,a.backend,a.python,a.device,a.resolution))
     except (ValueError,OSError,subprocess.CalledProcessError) as e: p.exit(1,f'Reconstruction failed: {e}\n')

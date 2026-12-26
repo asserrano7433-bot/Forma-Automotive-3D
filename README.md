@@ -1,4 +1,23 @@
-# Forma Automotive 3D V2.4.1 — Universal release
+# Forma 2.7 — Desktop preview
+Run `forma-gui`, click Preview GLB, select a model, drag to rotate and scroll to zoom. This is a sampled wireframe, not a textured render. See RELEASE.md.
+
+# Forma Automotive 3D V2.6 — Visual Edition
+
+Desktop GUI: install with existing installer, then run `forma-gui` or double-click Launch.command (Mac) / Launch.bat (Windows). Tkinter required (on Homebrew Python install matching python-tk; on Linux install python3-tk). Click Set up AI, select photo and output, then Generate. Python 3.11 and Git required for AI setup. CPU only in GUI. Mobile inspector remains separate; no native mobile reconstruction or interactive 3D preview.
+
+# Forma Automotive 3D 2.5.0 — Easy Setup
+
+## Quick start (desktop)
+
+Install Python 3.11 and Git first. On macOS use `brew install python@3.11` if Homebrew is installed. On Windows use python.org and Git for Windows.
+
+Run `bash install.sh` (Mac/Linux) or `powershell -ExecutionPolicy Bypass -File install.ps1` (Windows), then activate the local `.venv` or use its forma executable.
+
+Run `forma setup` and approve the download. Then run `forma reconstruct picture.jpg` to generate picture.glb. Existing outputs are protected. Weights download on first inference. CPU is the default; actual inference and platform dependency compatibility are unverified. Android and iOS retain the prior limited support; this installer targets desktop only.
+
+## Previous commands and documentation
+
+# Forma Automotive 3D V2.5.0 — Universal release
 
 Inspect, conservatively repair and edit selected PBR materials in GLB models.
 
@@ -43,7 +62,7 @@ Platform installers and CI configuration are provided; only Linux tests were run
 
 ## Deployment release 2.2.2
 
-Upload the extracted contents (including hidden `.github` directory) to main. In Settings > Pages choose GitHub Actions as the source. The Pages workflow deploys the local-file GLB inspector. Create and push tag `v2.4.1` to build and publish Python wheel and source archive. GitHub Actions must be enabled. The desktop engine is not a native mobile app; Android Termux dependency availability varies. iOS uses the browser inspector only. No platform certification or real vehicle validation is claimed.
+Upload the extracted contents (including hidden `.github` directory) to main. In Settings > Pages choose GitHub Actions as the source. The Pages workflow deploys the local-file GLB inspector. Create and push tag `v2.7.0` to build and publish Python wheel and source archive. GitHub Actions must be enabled. The desktop engine is not a native mobile app; Android Termux dependency availability varies. iOS uses the browser inspector only. No platform certification or real vehicle validation is claimed.
 
 ```sh
 python -m pip install git+https://github.com/asserrano7433-bot/Forma-Automotive-3D.git
