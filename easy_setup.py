@@ -3,7 +3,7 @@ import argparse, os, shutil, subprocess, sys, platform, tempfile, time
 from pathlib import Path
 
 def backend_path():
-    return Path(os.environ.get('FORMA_TRIPOSR', str(Path.home()/ 'TripoSR'))).expanduser()
+    return Path((os.environ.get('FORMA_TRIPOSR') or str(Path.home()/ 'TripoSR'))).expanduser()
 
 def backend_python(root):
     return root / '.venv' / ('Scripts/python.exe' if os.name=='nt' else 'bin/python')
@@ -36,9 +36,10 @@ def healthy(root, exe):
 
 def ensure_ready(root, exe):
     if not healthy(root,exe): setup(root=root)
-    else: weights(exe,root)
-    from export_health import repair_export
-    repair_export(exe,root)
+    else:
+        from export_health import repair_export
+        repair_export(exe,root)
+        weights(exe,root)
 
 def free_space(root):
     parent=root
@@ -69,6 +70,11 @@ def install_requirements(exe, root):
         req=raw.strip()
         if not req or req.startswith('#'): continue
         if req.startswith('-'): raise ValueError(f'Unsupported backend requirement directive: {req}')
+        import re
+        name=re.split(r'[<>=!~;\[\s]',req.lower(),maxsplit=1)[0].replace('_','-')
+        if name in ('gradio','gradio-client','onnxruntime','rembg','huggingface-hub','transformers','tokenizers'):
+            continue  # optional UI or jointly resolved by repair_runtime
+        if name=='trimesh': req='trimesh>=4.5,<5'
         print(f'Preparing {req}',flush=True)
         if platform.system()=='Darwin' and platform.machine()=='arm64' and req.lower().split('==')[0]=='xatlas':
             # Override the legacy 0.0.9 pin on Apple Silicon only.

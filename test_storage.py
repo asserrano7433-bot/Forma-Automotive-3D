@@ -19,3 +19,11 @@ class StorageTests(unittest.TestCase):
     def test_preflight(self):
         with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'FORMA_CACHE':d},clear=True):
             with self.assertRaises(ValueError): storage.preflight(10**30)
+
+    def test_explicit_cache_without_home(self):
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'FORMA_CACHE':d},clear=True), patch('storage.Path.home',side_effect=RuntimeError('no home')):
+            self.assertEqual(storage.cache_root(),Path(d))
+    def test_legacy_cache_override(self):
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'FORMA_CACHE':d,'HUGGINGFACE_HUB_CACHE':str(Path(d)/'legacy')},clear=True):
+            storage.configure_cache()
+            self.assertEqual(os.environ['HF_HUB_CACHE'],str(Path(d)/'legacy'))

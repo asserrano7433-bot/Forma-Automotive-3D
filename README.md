@@ -1,3 +1,6 @@
+# Stability update (3.0 dev5)
+Fix Windows custom cache lookup, respect legacy cache overrides, avoid installing optional upstream Gradio in new headless setups, constrain Trimesh and isolate memory tests from host conditions. Existing Gradio installations are not removed and may still conflict. AI weights and user files are preserved. Cache eviction, persistent inference and GPU support remain pending.
+
 # GLB export repair (3.0 dev4)
 Forma tests a real GLB export before reconstruction and upgrades incompatible backend Trimesh when needed. Existing model weights are retained. The legacy upstream Trimesh pin is superseded when the export probe fails. No NumPy downgrade is required by this repair.
 

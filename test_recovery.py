@@ -5,7 +5,7 @@ import easy_setup, visual
 class RecoveryTests(unittest.TestCase):
     def test_auto_ram(self):
         for ram,expected in [(None,64),(4,64),(8,128),(16,256)]:
-            with patch('easy_setup.memory_bytes',return_value=None if ram is None else ram*1024**3): self.assertEqual(easy_setup.auto_resolution(),expected)
+            with patch('ultimate.available_memory',return_value=None), patch('easy_setup.memory_bytes',return_value=None if ram is None else ram*1024**3): self.assertEqual(easy_setup.auto_resolution(),expected)
     def test_cache_hit(self):
         with patch('easy_setup.subprocess.run') as run, patch('easy_setup.run') as install:
             run.return_value.returncode=0

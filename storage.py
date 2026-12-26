@@ -4,13 +4,13 @@ from pathlib import Path
 
 GIB=1024**3
 def cache_root():
-    return Path(os.environ.get('FORMA_CACHE',os.environ.get('HF_HOME',str(Path.home()/'.cache'/'huggingface')))).expanduser()
+    return Path((os.environ.get('FORMA_CACHE') or os.environ.get('HF_HOME') or str(Path.home()/'.cache'/'huggingface'))).expanduser()
 
 def configure_cache():
     root=cache_root()
     root.mkdir(parents=True,exist_ok=True)
     os.environ['HF_HOME']=str(root)
-    os.environ.setdefault('HF_HUB_CACHE',str(root/'hub'))
+    os.environ.setdefault('HF_HUB_CACHE',os.environ.get('HUGGINGFACE_HUB_CACHE') or str(root/'hub'))
     os.environ.setdefault('HUGGINGFACE_HUB_CACHE',os.environ['HF_HUB_CACHE'])
     return root
 
@@ -54,5 +54,5 @@ def main(args=None):
     report['free_bytes']=shutil.disk_usage(hub).free
     report['advisory_limit_bytes']=int(a.limit_gb*GIB)
     report['over_limit']=report['bytes']>report['advisory_limit_bytes']
-    report['backend']=audit(Path(os.environ.get('FORMA_TRIPOSR',str(Path.home()/'TripoSR'))).expanduser()/'.venv')
+    report['backend']=audit(Path(os.environ.get('FORMA_TRIPOSR') or str(Path.home()/'TripoSR')).expanduser()/'.venv')
     print(json.dumps(report,indent=2))

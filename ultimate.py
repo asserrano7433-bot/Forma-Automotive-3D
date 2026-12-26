@@ -24,6 +24,7 @@ def adaptive_resolution(total, available):
 def repair_runtime(exe,root):
     import easy_setup
     # Resolve the headless inference stack together; do not install Gradio here.
+    # Existing optional Gradio installations are preserved, not silently removed.
     easy_setup.run([exe,'-m','pip','install','--only-binary=:all:',
         'onnxruntime','rembg==2.0.57','huggingface-hub==0.17.3',
         'transformers==4.35.0','tokenizers==0.14.1'],cwd=root,env=easy_setup.tool_env(exe))

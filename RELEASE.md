@@ -39,3 +39,6 @@ Shared cache configuration, external storage support, cache and backend auditing
 
 ## 3.0.0.dev4
 GLB export preflight, targeted Trimesh upgrade, three regression tests. Hardware inference validation pending.
+
+## 3.0.0.dev5
+Windows cache fix, legacy cache override handling, headless dependency filtering, compatible Trimesh constraints, deterministic memory tests and independent CI jobs. Three additional regression tests.
