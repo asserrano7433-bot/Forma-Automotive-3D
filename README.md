@@ -1,3 +1,6 @@
+# Dev8 live geometry preview
+The build window shows real sampled mesh geometry after backend extraction and updates after solid repair. No invented intermediate mesh; neural inference remains opaque until extraction. Automatic output names use +, +2, etc. No extra dependencies.
+
 # Solid geometry mode (3.0 dev7)
 GUI defaults to geometry only; CLI opt-in: `forma reconstruct photo.jpg --out solid.glb --geometry-only`. Removes appearance data, repairs small holes and winding, validates closed positive-volume components and rejects unresolved open geometry. Does not guarantee accurate hidden surfaces, nonintersecting components or a single fused solid. Backend still computes its normal reconstruction before stripping appearance.
 

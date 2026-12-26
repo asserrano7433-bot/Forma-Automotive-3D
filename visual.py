@@ -21,7 +21,9 @@ def main():
     ttk.Label(frame,text='Choose a photo and generate. First use prepares AI automatically.').pack(anchor='w',pady=8)
     def choose():
         p=filedialog.askopenfilename(filetypes=[('Photos','*.jpg *.jpeg *.png *.webp')]);
-        if p: source.set(p); output.set(str(Path(p).with_suffix('.glb')))
+        if p:
+            from build_preview import output_name
+            source.set(p); output.set(str(output_name(p)))
     def save():
         p=filedialog.asksaveasfilename(defaultextension='.glb',filetypes=[('GLB','*.glb')]);
         if p: output.set(p)
@@ -34,8 +36,9 @@ def main():
     log=tk.Text(frame,height=12,wrap='word'); log.pack(fill='both',expand=True)
     ttk.Label(frame,textvariable=status).pack(anchor='w')
     build=None
+    preview_dir=None
     def start(action):
-        nonlocal build
+        nonlocal build, preview_dir
         if action=='setup' and not messagebox.askyesno('AI setup','Download external AI dependencies? Large downloads may be required.'): return
         try: cmd=command(action,source.get(),output.get(),quality.get(),geometry_only.get())
         except ValueError as e: messagebox.showerror('Forma',str(e)); return
@@ -43,7 +46,12 @@ def main():
         status.set('Working…'); log.delete('1.0','end')
         from build_window import BuildWindow
         if build is not None: build.window.destroy()
-        build=BuildWindow(root,source.get())
+        import tempfile
+        if preview_dir is not None: preview_dir.cleanup()
+        preview_dir=tempfile.TemporaryDirectory(prefix='forma-preview-')
+        preview_path=Path(preview_dir.name)/'mesh.json'
+        build=BuildWindow(root,source.get(),preview_path)
+        if action=='reconstruct': cmd+=['--preview-path',str(preview_path)]
         def worker():
             try:
                 with subprocess.Popen([cmd[0],'-u',*cmd[1:]],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace') as p:

@@ -1,19 +1,20 @@
 """Lightweight Tk build monitor; progress is stage-based, never fabricated."""
-import time
+import time, json
+from pathlib import Path
 
 STAGES=('Preparing AI','Background removal','AI reconstruction','Mesh extraction','GLB export','Finished')
 
 def detect_stage(line):
     s=line.lower()
-    for i,words in reversed(list(enumerate((('checking cached','downloading','preparing','installing'),('background removal','removing background'),('running model','reconstructing','ai reconstruction'),('extracting mesh','mesh extraction'),('exporting mesh','glb export'))))):
+    for i,words in reversed(list(enumerate((('checking cached','downloading','preparing','installing'),('background removal','removing background'),('running model','reconstructing','ai reconstruction'),('extracting mesh','mesh extraction'),('exporting mesh','glb export','repairing solid geometry'))))):
         if any(w in s for w in words): return i
     return None
 
 class BuildWindow:
-    def __init__(self,root,source):
+    def __init__(self,root,source,preview_path=None):
         import tkinter as tk
         from tkinter import ttk
-        self.window=tk.Toplevel(root); self.window.title('Forma — Live Build'); self.window.geometry('850x620')
+        self.window=tk.Toplevel(root); self.window.title('Forma — Live Build'); self.window.geometry('950x850')
         self.window.protocol('WM_DELETE_WINDOW',self.window.withdraw)
         self.started=time.monotonic(); self.stage=0; self.done=False
         frame=ttk.Frame(self.window,padding=16); frame.pack(fill='both',expand=True)
@@ -25,6 +26,11 @@ class BuildWindow:
         self.steps=[]
         for name in STAGES:
             label=ttk.Label(frame,text='○ '+name); label.pack(anchor='w'); self.steps.append(label)
+        self.preview_path=Path(preview_path) if preview_path else None
+        self.triangles=[]; self.stamp=None; self.angle=0
+        self.canvas=tk.Canvas(frame,height=230,background='#20252c',highlightthickness=0)
+        self.canvas.pack(fill='x',pady=4)
+        self.canvas.create_text(180,110,text='Waiting for first extracted mesh',fill='white')
         self.photo=None
         try:
             from PIL import Image,ImageTk,ImageOps
@@ -39,7 +45,21 @@ class BuildWindow:
         self.tick()
     def tick(self):
         self.elapsed.set(f'Elapsed: {int(time.monotonic()-self.started)} seconds')
+        self.render()
         if not self.done: self.window.after(1000,self.tick)
+    def render(self):
+        if self.preview_path and self.preview_path.exists():
+            try:
+                stamp=self.preview_path.stat().st_mtime_ns
+                if stamp!=self.stamp:
+                    self.triangles=json.loads(self.preview_path.read_text()); self.stamp=stamp
+            except (OSError,ValueError): pass
+        if not self.triangles: return
+        from build_preview import project
+        self.angle+=0.18
+        self.canvas.delete('all')
+        for coords in project(self.triangles,self.angle,max(2,self.canvas.winfo_width()),230):
+            self.canvas.create_polygon(*coords,fill='#a5aeb8',outline='#424b56',width=0.4)
     def append(self,line):
         self.log.insert('end',line); self.log.see('end')
         if int(self.log.index('end-1c').split('.')[0])>2000: self.log.delete('1.0','501.0')
