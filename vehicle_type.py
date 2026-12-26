@@ -1,9 +1,10 @@
 """Optional zero-shot vehicle recognition, with conservative unknown fallback."""
 TYPES=('pickup','sedan','SUV','coupe','van','hatchback','wagon','convertible')
 MODEL='openai/clip-vit-base-patch32'
-def classify(path):
+def _classify(path):
     from PIL import Image,ImageOps
     import torch
+    torch.set_num_threads(min(4,torch.get_num_threads()))
     from transformers import CLIPModel,CLIPProcessor
     from storage import configure_cache, preflight
     configure_cache()
@@ -24,3 +25,25 @@ def choose(scores):
 def scale_candidates(kind):
     # Narrower global deformation for vehicles with distinct body sections.
     return (0.95,1.05) if kind in ('pickup','van','convertible') else (0.9,0.95,1.05,1.1)
+
+def classify(path):
+    import hashlib, json, os, tempfile
+    from pathlib import Path
+    from storage import cache_root
+    digest=hashlib.sha256()
+    with open(path,'rb') as stream:
+        for chunk in iter(lambda:stream.read(1024*1024),b''): digest.update(chunk)
+    key=hashlib.sha256((MODEL+'-v1-'+digest.hexdigest()).encode()).hexdigest()
+    target=cache_root()/'vehicle-results'/ (key+'.json')
+    try:
+        kind,score=json.loads(target.read_text())
+        if kind in (*TYPES,'unknown') and 0<=score<=1: return kind,score
+    except (OSError,ValueError,TypeError): pass
+    result=_classify(path)
+    try:
+        target.parent.mkdir(parents=True,exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode='w',dir=target.parent,delete=False) as handle:
+            json.dump(result,handle); name=handle.name
+        os.replace(name,target)
+    except OSError: pass
+    return result

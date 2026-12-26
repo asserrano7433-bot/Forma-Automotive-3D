@@ -14,7 +14,7 @@ def snapshot(scene,path):
     import numpy as np
     mesh=scene.to_geometry()
     if not hasattr(mesh,'faces') or not len(mesh.faces): return
-    ids=np.linspace(0,len(mesh.faces)-1,min(3500,len(mesh.faces)),dtype=int)
+    ids=np.linspace(0,len(mesh.faces)-1,min(1800,len(mesh.faces)),dtype=int)
     triangles=mesh.vertices[mesh.faces[ids]]
     if not np.isfinite(triangles).all(): return
     path=Path(path); tmp=path.with_suffix('.tmp')
@@ -32,4 +32,6 @@ def project(triangles,angle,width,height):
     z=-t[:,:,0]*s+t[:,:,2]*c
     y=t[:,:,1]*0.94-z*0.34
     depth=t[:,:,1]*0.34+z*0.94
-    return [(np.stack((x[i]*min(width,height)*0.75/scale+width/2,-y[i]*min(width,height)*0.75/scale+height/2),axis=-1).ravel().tolist()) for i in np.argsort(depth.mean(axis=1))]
+    factor=min(width,height)*0.75/scale
+    coords=np.stack((x*factor+width/2,-y*factor+height/2),axis=-1)
+    return coords[np.argsort(depth.mean(axis=1))].reshape(-1,6).tolist()

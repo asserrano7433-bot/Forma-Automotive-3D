@@ -32,7 +32,9 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
         finally: gc.collect()
     else: print(f'Vehicle type: {vehicle}',flush=True)
     with tempfile.TemporaryDirectory() as tmp:
+        inference_started=time.monotonic()
         subprocess.run([python,str(backend/'run.py'),str(source),'--device',device,'--output-dir',tmp,'--mc-resolution',str(resolution),'--model-save-format','glb'],cwd=backend,check=True,env=inference_env(device))
+        print(f'Backend inference and export: {time.monotonic()-inference_started:.1f}s',flush=True)
         result=Path(tmp)/'0'/'mesh.glb'
         scene=trimesh.load(result,force='scene')
         if not scene.geometry or not any(len(g.faces) for g in scene.geometry.values()):
@@ -68,7 +70,10 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
             result=Path(tmp)/'solid.glb'
             solid.export(str(result))
             if preview_path: snapshot(solid,preview_path)
-            solid_scene(trimesh.load(result,force='scene'))
+            checked=trimesh.load(result,force='scene')
+            if not checked.geometry or not all(isinstance(g,trimesh.Trimesh) and g.is_volume for g in checked.geometry.values()):
+                raise ValueError('Exported GLB did not preserve closed volumes')
+            del checked
             del solid
         del scene
         created=False
