@@ -45,3 +45,6 @@ Windows cache fix, legacy cache override handling, headless dependency filtering
 
 ## 3.0.0.dev6
 Live build monitor and three stage-parser tests; unbuffered CLI output. No additional AI downloads.
+
+## 3.0.0.dev7
+Optional geometry-only output, default in GUI, conservative closed-volume validation and three tests.

@@ -1,3 +1,6 @@
+# Solid geometry mode (3.0 dev7)
+GUI defaults to geometry only; CLI opt-in: `forma reconstruct photo.jpg --out solid.glb --geometry-only`. Removes appearance data, repairs small holes and winding, validates closed positive-volume components and rejects unresolved open geometry. Does not guarantee accurate hidden surfaces, nonintersecting components or a single fused solid. Backend still computes its normal reconstruction before stripping appearance.
+
 # Live Build Window (3.0 dev6)
 Generate opens a lightweight Tk monitor with source thumbnail, elapsed time, observed log stages, scrolling output and final status. Progress is indeterminate; no live intermediate mesh is generated. Existing final GLB preview remains available. No new dependencies.
 

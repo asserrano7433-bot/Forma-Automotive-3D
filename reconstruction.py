@@ -11,7 +11,7 @@ def inference_env(device):
             env.setdefault(key,threads)
     return env
 
-def reconstruct(source, out, backend, python=sys.executable, device='cpu', resolution=128):
+def reconstruct(source, out, backend, python=sys.executable, device='cpu', resolution=128, geometry_only=False):
     source, out, backend = map(lambda p: Path(p).expanduser().resolve(), (source,out,backend))
     if not source.is_file() or source.suffix.lower() not in ('.png','.jpg','.jpeg','.webp'):
         raise ValueError('Supply one PNG, JPEG or WebP photo')
@@ -25,6 +25,14 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
         scene=trimesh.load(result,force='scene')
         if not scene.geometry or not any(len(g.faces) for g in scene.geometry.values()):
             raise ValueError('Backend returned no mesh')
+        if geometry_only:
+            from solid_geometry import solid_scene
+            print('Repairing solid geometry',flush=True)
+            solid=solid_scene(scene)
+            result=Path(tmp)/'solid.glb'
+            solid.export(str(result))
+            solid_scene(trimesh.load(result,force='scene'))
+            del solid
         del scene
         created=False
         try:
@@ -37,7 +45,7 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
     return out
 
 def main(args):
-    p=argparse.ArgumentParser(prog='forma reconstruct'); p.add_argument('source'); p.add_argument('--out'); p.add_argument('--backend',default=os.environ.get('FORMA_TRIPOSR','~/TripoSR')); p.add_argument('--python'); p.add_argument('--device',choices=['cpu','cuda','mps'],default='cpu'); p.add_argument('--resolution',type=int,choices=[64,128,256],default=None); a=p.parse_args(args)
+    p=argparse.ArgumentParser(prog='forma reconstruct'); p.add_argument('source'); p.add_argument('--out'); p.add_argument('--backend',default=os.environ.get('FORMA_TRIPOSR','~/TripoSR')); p.add_argument('--python'); p.add_argument('--device',choices=['cpu','cuda','mps'],default='cpu'); p.add_argument('--resolution',type=int,choices=[64,128,256],default=None); p.add_argument('--geometry-only',action='store_true'); a=p.parse_args(args)
     from easy_setup import backend_python, ensure_ready, auto_resolution
     exe=backend_python(Path(a.backend).expanduser())
     a.python=a.python or (str(exe) if exe.is_file() else sys.executable)
@@ -51,6 +59,6 @@ def main(args):
         else:
             ensure_ready(Path(a.backend).expanduser(),exe) if a.python==str(exe) else None
         started=time.monotonic()
-        print(reconstruct(a.source,a.out,a.backend,a.python,a.device,a.resolution))
+        print(reconstruct(a.source,a.out,a.backend,a.python,a.device,a.resolution,a.geometry_only))
         print(f'Reconstruction and validation: {time.monotonic()-started:.1f}s',flush=True)
     except (ValueError,OSError,subprocess.CalledProcessError) as e: p.exit(1,f'Reconstruction failed: {e}\n')

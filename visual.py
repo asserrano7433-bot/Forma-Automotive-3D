@@ -2,13 +2,13 @@
 import sys, subprocess, threading, queue
 from pathlib import Path
 
-def command(action, source='', output='', quality='Balanced'):
+def command(action, source='', output='', quality='Balanced', geometry_only=False):
     base=[sys.executable,'-m','unified']
     if action=='setup': return base+['setup','--yes']
     if action=='reconstruct':
         if not source or not output: raise ValueError('Choose a photo and output file first.')
         if Path(output).exists(): raise ValueError('Choose a new output filename.')
-        return base+['reconstruct',source,'--out',output]+([] if quality=='Automatic' else ['--resolution',str({'Fast':64,'Balanced':128,'High':256}[quality])])
+        return base+['reconstruct',source,'--out',output]+([] if quality=='Automatic' else ['--resolution',str({'Fast':64,'Balanced':128,'High':256}[quality])])+(['--geometry-only'] if geometry_only else [])
     raise ValueError('Unknown action')
 
 def main():
@@ -28,6 +28,8 @@ def main():
     for label,var,fn in [('Photo',source,choose),('Save model as',output,save)]:
         ttk.Label(frame,text=label).pack(anchor='w'); row=ttk.Frame(frame); row.pack(fill='x',pady=4); ttk.Entry(row,textvariable=var).pack(side='left',fill='x',expand=True); ttk.Button(row,text='Browse',command=fn).pack(side='right')
     ttk.Label(frame,text='Quality (CPU)').pack(anchor='w'); ttk.Combobox(frame,textvariable=quality,values=['Automatic','Fast','Balanced','High'],state='readonly').pack(anchor='w')
+    geometry_only=tk.BooleanVar(value=True)
+    ttk.Checkbutton(frame,text='Solid geometry only (no textures)',variable=geometry_only).pack(anchor='w')
     buttons=ttk.Frame(frame); buttons.pack(fill='x',pady=12)
     log=tk.Text(frame,height=12,wrap='word'); log.pack(fill='both',expand=True)
     ttk.Label(frame,textvariable=status).pack(anchor='w')
@@ -35,7 +37,7 @@ def main():
     def start(action):
         nonlocal build
         if action=='setup' and not messagebox.askyesno('AI setup','Download external AI dependencies? Large downloads may be required.'): return
-        try: cmd=command(action,source.get(),output.get(),quality.get())
+        try: cmd=command(action,source.get(),output.get(),quality.get(),geometry_only.get())
         except ValueError as e: messagebox.showerror('Forma',str(e)); return
         for b in (generate,): b.configure(state='disabled')
         status.set('Working…'); log.delete('1.0','end')
