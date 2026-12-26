@@ -96,19 +96,26 @@ def refine(scene,mask,depth=None,callback=None,vehicle='unknown'):
     return scene,report
 
 def camera_search(vertices,faces,mask):
-    """Bounded orthographic yaw/pitch search, followed by local refinement."""
-    best=(-1.,0.,0.)
-    for pitch in np.radians([-20,0,20,40]):
-        for yaw in np.arange(16)*np.pi/8:
-            score=iou(mask,raster(vertices,faces,mask.shape,yaw,pitch=pitch))
-            if score>best[0]: best=(score,yaw,pitch)
-    _,yaw,pitch=best
-    for dy in np.radians([-10,0,10]):
-        for dp in np.radians([-10,0,10]):
-            a,p=yaw+dy,pitch+dp
-            score=iou(mask,raster(vertices,faces,mask.shape,a,pitch=p))
-            if score>best[0]: best=(score,a,p)
-    return best
+    """Search a connected proxy, then verify shortlisted poses on original geometry."""
+    pv,pf=vertices,faces
+    if len(faces)>2500:
+        try:
+            proxy=trimesh.Trimesh(vertices=vertices,faces=faces,process=False).simplify_quadric_decimation(face_count=2500)
+            if len(proxy.faces): pv,pf=proxy.vertices,proxy.faces
+        except (ImportError,ValueError,RuntimeError): pass
+    cache={}
+    def evaluate(yaw,pitch,full=False):
+        key=(round(float(yaw),8),round(float(pitch),8),full)
+        if key not in cache:
+            v,f=(vertices,faces) if full else (pv,pf)
+            cache[key]=iou(mask,raster(v,f,mask.shape,yaw,pitch=pitch))
+        return cache[key],yaw,pitch
+    ranked=sorted((evaluate(yaw,pitch) for pitch in np.radians([-20,0,20,40]) for yaw in np.arange(16)*np.pi/8),reverse=True)
+    candidates=ranked[:4]
+    for _,yaw,pitch in ranked[:2]:
+        candidates.extend(evaluate(yaw+dy,pitch+dp) for dy in np.radians([-10,0,10]) for dp in np.radians([-10,0,10]))
+    shortlist=sorted(set(candidates),reverse=True)[:5]
+    return max(evaluate(yaw,pitch,True) for _,yaw,pitch in shortlist)
 
 def silhouette_audit(scene,mask):
     """Recompute outline agreement on the actual exported geometry."""
