@@ -22,13 +22,19 @@ def landmarks(mask):
     if not len(x): raise ValueError('Empty silhouette')
     return {'left':int(x.min()),'right':int(x.max()),'roof':int(y.min()),'ground':int(y.max())}
 
-def raster(vertices,faces,shape,angle,stretch=1.,pitch=0.):
+def raster(vertices,faces,shape,angle,stretch=1.,pitch=0.,perspective=0.):
     h,w=shape
     c,s=np.cos(angle),np.sin(angle)
     v=vertices-(vertices.min(axis=0)+vertices.max(axis=0))/2
     x=(v[:,0]*c+v[:,2]*s)*stretch
     z=-v[:,0]*s+v[:,2]*c
     y=-(v[:,1]*np.cos(pitch)-z*np.sin(pitch))
+    if perspective:
+        depth=v[:,1]*np.sin(pitch)+z*np.cos(pitch)
+        extent=max(float(np.ptp(v,axis=0).max()),1e-9)
+        weight=1.+perspective*depth/extent
+        if np.any(weight<=0): raise ValueError('Camera intersects geometry')
+        x=x/weight; y=y/weight
     scale=min((w-4)/max(np.ptp(x),1e-9),(h-4)/max(np.ptp(y),1e-9))
     x=x-(x.min()+x.max())/2
     y=y-(y.min()+y.max())/2
@@ -59,15 +65,15 @@ def refine(scene,mask,depth=None,callback=None,vehicle='unknown'):
     # Limit runtime: skip expensive meshes rather than use incomplete triangle coverage.
     if len(mesh.faces)>60000: return scene,{'status':'skipped: mesh exceeds fitting budget'}
     v=np.asarray(mesh.vertices); faces=mesh.faces
-    baseline,angle,pitch=camera_search(v,faces,mask)
+    baseline,angle,pitch,perspective=perspective_search(v,faces,mask)
     def fitted_raster(vertices,faces,shape,angle,stretch=1.):
-        return raster(vertices,faces,shape,angle,stretch,pitch)
+        return raster(vertices,faces,shape,angle,stretch,pitch,perspective)
     best=baseline; factor=1.
     from vehicle_type import scale_candidates
     for k in scale_candidates(vehicle):
         score=iou(mask,fitted_raster(v,faces,mask.shape,angle,k))
         if score>best+0.005: best,factor=score,k
-    report={'status':'unchanged','baseline_iou':baseline,'final_iou':baseline,'landmarks':landmarks(mask),'depth_used':False,'yaw_degrees':float(np.degrees(angle)%360),'pitch_degrees':float(np.degrees(pitch))}
+    report={'status':'unchanged','baseline_iou':baseline,'final_iou':baseline,'landmarks':landmarks(mask),'depth_used':False,'yaw_degrees':float(np.degrees(angle)%360),'pitch_degrees':float(np.degrees(pitch)),'perspective_strength':float(perspective)}
     # Depth is diagnostic only until a calibrated visibility/depth renderer exists.
     if depth is not None:
         d=np.asarray(depth)
@@ -117,6 +123,15 @@ def camera_search(vertices,faces,mask):
     shortlist=sorted(set(candidates),reverse=True)[:5]
     return max(evaluate(yaw,pitch,True) for _,yaw,pitch in shortlist)
 
+def perspective_search(vertices,faces,mask):
+    """Estimate bounded perspective strength, not physical camera intrinsics."""
+    score,yaw,pitch=camera_search(vertices,faces,mask)
+    best=(score,yaw,pitch,0.)
+    for strength in (.15,.3,.5,.75):
+        value=iou(mask,raster(vertices,faces,mask.shape,yaw,pitch=pitch,perspective=strength))
+        if value>best[0]+.002: best=(value,yaw,pitch,strength)
+    return best
+
 def silhouette_audit(scene,mask):
     """Recompute outline agreement on the actual exported geometry."""
     if mask is None or not mask.any() or mask.all(): return None
@@ -129,5 +144,5 @@ def silhouette_audit(scene,mask):
     if len(mesh.faces)>30000:
         try: mesh=mesh.simplify_quadric_decimation(face_count=30000)
         except (ImportError,ValueError,RuntimeError): return None
-    score,_,_=camera_search(mesh.vertices,mesh.faces,mask)
+    score,_,_,_=perspective_search(mesh.vertices,mesh.faces,mask)
     return float(score)
