@@ -1,4 +1,4 @@
-# Forma Automotive 3D V2.1
+# Forma Automotive 3D V2.4.1 — Universal release
 
 Inspect, conservatively repair and edit selected PBR materials in GLB models.
 
@@ -22,7 +22,7 @@ forma-material car.glb --mesh tires --preset rubber --out rubber.glb
 python -m unittest test_materials -v
 ```
 
-Use actual mesh names from the listing. Choose fresh output paths. Material edits require PBR texture visuals; shared geometry instances can be affected. UV and texture maps are retained in memory, but complete round-trip fidelity is not guaranteed. Photo reconstruction, full PaintLock, USDZ and automatic component recognition are not implemented. No paid services are called. See SKILL.md for assistant workflow instructions.
+Use actual mesh names from the listing. Choose fresh output paths. Material edits require PBR texture visuals; shared geometry instances can be affected. UV and texture maps are retained in memory, but complete round-trip fidelity is not guaranteed. Single-photo reconstruction requires an external TripoSR backend; full PaintLock, USDZ and automatic component recognition are not implemented. No paid services are called. See SKILL.md for assistant workflow instructions.
 
 ## V2.2 core preview
 Install from the repository after uploading this release:
@@ -36,14 +36,14 @@ Reference batching creates a manifest only. Checkpoints are explicit copies. Ful
 - macOS Intel/Apple Silicon: Python 3.10+; run `bash install.sh`, then `source .venv/bin/activate`. Monterey needs a compatible Python distribution.
 - Windows: Python 3.10+ with py launcher; run `powershell -ExecutionPolicy Bypass -File install.ps1`, then use `.venv\Scripts\forma.exe`.
 - Android: install Termux from its official distribution, copy or clone this repository into Termux home, then run `bash install-android.sh`. NumPy availability depends on the Termux repository and architecture. Use `termux-setup-storage` for shared storage if needed.
-- iPhone/iPad and Android browsers: enable GitHub Pages from main branch `/docs`, then open the published page in Safari or Chrome. The standalone page inspects GLB structure locally; it does not repair or render meshes. Full editing requires the desktop engine. No native iOS app is included.
+- iPhone/iPad and Android browsers: enable GitHub Pages using GitHub Actions, then open the published page in Safari or Chrome. The standalone page inspects GLB structure locally; it does not repair or render meshes. Full editing requires the desktop engine. No native iOS app is included.
 - Desktop and Android shell use `forma verify car.glb` and `forma repair car.glb --out repaired.glb`.
 
 Platform installers and CI configuration are provided; only Linux tests were run during packaging. Browser and device compatibility are not yet verified.
 
 ## Deployment release 2.2.2
 
-Upload the extracted contents (including hidden `.github` directory) to main. In Settings > Pages choose GitHub Actions as the source. The Pages workflow deploys the local-file GLB inspector. Create and push tag `v2.2.2` to build and publish Python wheel and source archive. GitHub Actions must be enabled. The desktop engine is not a native mobile app; Android Termux dependency availability varies. iOS uses the browser inspector only. No platform certification or real vehicle validation is claimed.
+Upload the extracted contents (including hidden `.github` directory) to main. In Settings > Pages choose GitHub Actions as the source. The Pages workflow deploys the local-file GLB inspector. Create and push tag `v2.4.1` to build and publish Python wheel and source archive. GitHub Actions must be enabled. The desktop engine is not a native mobile app; Android Termux dependency availability varies. iOS uses the browser inspector only. No platform certification or real vehicle validation is claimed.
 
 ```sh
 python -m pip install git+https://github.com/asserrano7433-bot/Forma-Automotive-3D.git
