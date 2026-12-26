@@ -1,7 +1,15 @@
 """Adapter for a separately installed official TripoSR checkout."""
-import argparse, subprocess, tempfile, sys, os
+import argparse, subprocess, tempfile, sys, os, shutil, time
 from pathlib import Path
 import trimesh
+
+def inference_env(device):
+    env=os.environ.copy()
+    if device=='cpu':
+        threads=str(max(1,min(4,os.cpu_count() or 1)))
+        for key in ('OMP_NUM_THREADS','MKL_NUM_THREADS','OPENBLAS_NUM_THREADS','VECLIB_MAXIMUM_THREADS'):
+            env.setdefault(key,threads)
+    return env
 
 def reconstruct(source, out, backend, python=sys.executable, device='cpu', resolution=128):
     source, out, backend = map(lambda p: Path(p).expanduser().resolve(), (source,out,backend))
@@ -12,13 +20,20 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
     if not (backend/'run.py').is_file():
         raise ValueError('Provide an installed TripoSR checkout with --backend')
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run([python,str(backend/'run.py'),str(source),'--device',device,'--output-dir',tmp,'--mc-resolution',str(resolution),'--model-save-format','glb'],cwd=backend,check=True)
+        subprocess.run([python,str(backend/'run.py'),str(source),'--device',device,'--output-dir',tmp,'--mc-resolution',str(resolution),'--model-save-format','glb'],cwd=backend,check=True,env=inference_env(device))
         result=Path(tmp)/'0'/'mesh.glb'
         scene=trimesh.load(result,force='scene')
         if not scene.geometry or not any(len(g.faces) for g in scene.geometry.values()):
             raise ValueError('Backend returned no mesh')
-        data=result.read_bytes()
-        with out.open('xb') as f: f.write(data)
+        del scene
+        created=False
+        try:
+            with result.open('rb') as src, out.open('xb') as dst:
+                created=True
+                shutil.copyfileobj(src,dst,1024*1024)
+        except BaseException:
+            if created: out.unlink(missing_ok=True)
+            raise
     return out
 
 def main(args):
@@ -35,5 +50,7 @@ def main(args):
             a.python=str(exe)
         else:
             ensure_ready(Path(a.backend).expanduser(),exe) if a.python==str(exe) else None
+        started=time.monotonic()
         print(reconstruct(a.source,a.out,a.backend,a.python,a.device,a.resolution))
+        print(f'Reconstruction and validation: {time.monotonic()-started:.1f}s',flush=True)
     except (ValueError,OSError,subprocess.CalledProcessError) as e: p.exit(1,f'Reconstruction failed: {e}\n')

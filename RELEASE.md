@@ -21,3 +21,6 @@ Wheel-first dependency installation with isolated fallback for ordinary packages
 
 ## 2.9.0 — One-Click Edition (development)
 Opt-in AI setup and launch, hardware report, bounded dependency retry, and mocked regression tests. Native inference and platform installers remain unverified.
+
+## 2.9.1 — Performance
+Bound CPU library threads, preserve user overrides, stream validated GLB output, remove partial outputs on copy failure, and report elapsed inference time. Added regression tests. Real hardware benchmarks pending.

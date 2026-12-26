@@ -1,4 +1,4 @@
-# Forma Automotive 3D — v2.9.0 (development)
+# Forma Automotive 3D — v2.9.1 (development)
 
 Local automotive photo-to-3D reconstruction and GLB inspection, repair and material editing.
 
@@ -19,6 +19,9 @@ Choose a photo and output GLB, then click Generate. The first run prepares the e
 ## One-click setup (2.9 development)
 
 Run `bash install.sh --ai` on macOS/Linux or `powershell -ExecutionPolicy Bypass -File install.ps1 -AI` on Windows from a checkout. Python, Git, Tkinter and system build tools remain prerequisites. Existing installs can run `forma oneclick --yes --launch`. Use `forma oneclick --report` for hardware diagnostics without downloads. Setup retries a failed dependency command once, preserves caches and reports errors. CPU remains the default; native inference is unverified.
+
+## Performance (2.9.1)
+CPU inference defaults to at most four threads per supported numerical library, respecting existing environment overrides. GLB export streams data in 1 MiB chunks rather than loading the whole file again. Reconstruction reports elapsed time. Fast quality uses resolution 64; Balanced uses 128. No measured speedup or GPU compatibility is claimed.
 
 ## What's new
 
