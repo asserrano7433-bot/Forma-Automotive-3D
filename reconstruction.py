@@ -119,6 +119,14 @@ def main(args):
                 import gc
                 gc.collect()
             print(f'Primary reference: {a.source}',flush=True)
+            try:
+                from feature_matching import match_views
+                pairs=match_views(views)
+                for a_path,b_path,pa,pb in pairs:
+                    print(f'Feature overlap: {a_path.name} / {b_path.name}: {len(pa)} inliers',flush=True)
+                print(f'Geometrically screened photo pairs: {len(pairs)}; camera alignment pending',flush=True)
+            except Exception as exc:
+                print(f'Feature matching unavailable: {exc}',flush=True)
         started=time.monotonic()
         print(reconstruct(a.source,a.out,a.backend,a.python,a.device,a.resolution,a.geometry_only,a.preview_path,a.reference_lock,a.depth_map,a.vehicle))
         print(f'Reconstruction and validation: {time.monotonic()-started:.1f}s',flush=True)
