@@ -51,6 +51,9 @@ def reconstruct(source, out, backend, python=sys.executable, device='cpu', resol
             except Exception as exc:
                 print(f'Component detection unavailable: {exc}',flush=True)
             finally: gc.collect()
+        if inference_source!=source:
+            from foreground import backend_input
+            inference_source=backend_input(inference_source,tmp)
         inference_started=time.monotonic()
         cmd=[python,str(backend/'run.py'),str(inference_source),'--device',device,'--output-dir',tmp,'--mc-resolution',str(resolution),'--model-save-format','glb']
         if inference_source!=source:

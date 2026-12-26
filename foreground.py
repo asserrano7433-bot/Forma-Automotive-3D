@@ -32,3 +32,20 @@ def prepare_input(source,python,backend,directory):
     if mask is None or not .03<float(mask.mean())<.95:
         raise ValueError('Foreground segmentation failed; supply a clear vehicle photograph or transparent PNG')
     return target,mask
+
+def backend_input(source,directory):
+    """TripoSR no-remove-bg expects RGB, square framing and neutral gray."""
+    from PIL import Image
+    with Image.open(source) as im:
+        rgba=im.convert('RGBA')
+        bounds=rgba.getchannel('A').point(lambda a:255 if a>127 else 0).getbbox()
+        if bounds is None: raise ValueError('Empty foreground')
+        crop=rgba.crop(bounds)
+        side=max(crop.size)
+        size=max(side,round(side/.85))
+        canvas=Image.new('RGB',(size,size),(128,128,128))
+        canvas.paste(crop,((size-crop.width)//2,(size-crop.height)//2),crop)
+        canvas.thumbnail((1024,1024))
+        target=Path(directory)/'inference-rgb.png'
+        canvas.save(target)
+    return target
