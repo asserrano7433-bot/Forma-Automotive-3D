@@ -1,6 +1,42 @@
+# Forma Automotive 3D — V5 Dev26
+
+**Development preview (5.0.0.dev26).** Local automotive photo-to-3D reconstruction, GLB inspection, repair and material editing. Automated tests do not certify reconstruction accuracy or native device compatibility.
+
+## Project navigation
+
+- [Repository guide](docs/REPOSITORY_GUIDE.md)
+- [Project status](docs/PROJECT_STATUS.md)
+- [Contributing](CONTRIBUTING.md)
+- [Release notes](RELEASE.md)
+- [Precision target](PRECISION_TARGET.md)
+- [Legacy 2.8.1 README](docs/LEGACY_V2_README.md)
+- [Original development-branch README](docs/DEV26_HISTORY.md)
+
+## Start here
+
+From a checkout of this development branch, with compatible Python (3.11 recommended for the external AI backend), Git and system dependencies installed:
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+forma doctor
+forma-gui
+```
+
+For Windows use the appropriate virtual environment activation command and desktop prerequisites. For the optional local browser interface, install with `python -m pip install '.[web]'`, run `forma-web`, then open http://127.0.0.1:8765. Keep the prototype local. AI backend setup may download model resources and requires adequate disk space. Native mobile inference, semantic reconstruction, and multi-view fusion remain incomplete.
+
+See the historical development notes below for earlier commands and limitations. Older branch names and installation commands in those notes are historical, not the current recommended installation.
+
+## Historical development notes
+
 # V4 dev2 connectivity hotfix
-NetworkX is installed as a core dependency and explicitly selected for solid mesh splitting. Fixes missing graph engine errors in Python 3.13 environments.\n\n# Forma V4 dev1 — Reference fitting prototype
-Geometry-only GUI enables bounded orthographic silhouette fitting for transparent foreground images. Ordinary opaque photos skip fitting; no automatic segmentation or semantic automotive landmarks yet. Optional --depth-map records relative depth range only, not depth-driven deformation. Eight candidate views and bounded horizontal scaling; accepted only on improved approximate silhouette IoU and closed volume. No calibrated camera or hidden-surface guarantee. Existing preview and export retained.\n\n# Dev8 live geometry preview
+NetworkX is installed as a core dependency and explicitly selected for solid mesh splitting. Fixes missing graph engine errors in Python 3.13 environments.
+
+# Forma V4 dev1 — Reference fitting prototype
+Geometry-only GUI enables bounded orthographic silhouette fitting for transparent foreground images. Ordinary opaque photos skip fitting; no automatic segmentation or semantic automotive landmarks yet. Optional --depth-map records relative depth range only, not depth-driven deformation. Eight candidate views and bounded horizontal scaling; accepted only on improved approximate silhouette IoU and closed volume. No calibrated camera or hidden-surface guarantee. Existing preview and export retained.
+
+# Dev8 live geometry preview
 The build window shows real sampled mesh geometry after backend extraction and updates after solid repair. No invented intermediate mesh; neural inference remains opaque until extraction. Automatic output names use +, +2, etc. No extra dependencies.
 
 # Solid geometry mode (3.0 dev7)
