@@ -1,13 +1,25 @@
 import argparse, sys, json, platform, hashlib
 from pathlib import Path
-import trimesh, numpy, PIL
+import trimesh, numpy
 import forma, material_cli
 
 def main():
     p=argparse.ArgumentParser(description='Forma Automotive 3D')
-    p.add_argument('command',choices=['doctor','verify','repair','export','material','references','checkpoint','paintlock','parts','reconstruct','setup'])
+    p.add_argument('command',choices=['doctor','verify','repair','export','material','references','checkpoint','paintlock','parts','reconstruct','setup','oneclick','ultimate','fusion','storage'])
     p.add_argument('args',nargs=argparse.REMAINDER)
     a=p.parse_args()
+    if a.command=='storage':
+        import storage
+        return storage.main(a.args)
+    if a.command=='fusion':
+        import fusion
+        return fusion.main(a.args)
+    if a.command=='ultimate':
+        import ultimate
+        return ultimate.main(a.args)
+    if a.command=='oneclick':
+        import oneclick
+        return oneclick.main(a.args)
     if a.command=='setup':
         import easy_setup
         return easy_setup.main(a.args)
@@ -18,7 +30,7 @@ def main():
         import upgrades
         raise SystemExit(upgrades.main(a.command,a.args))
     if a.command=='doctor':
-        print(json.dumps({'python':platform.python_version(),'platform':platform.platform(),'trimesh':trimesh.__version__,'numpy':numpy.__version__,'pillow':PIL.__version__},indent=2)); return
+        print(json.dumps({'python':platform.python_version(),'platform':platform.platform(),'trimesh':trimesh.__version__,'numpy':numpy.__version__},indent=2)); return
     if a.command in ('references','checkpoint'):
         q=argparse.ArgumentParser(); q.add_argument('source'); q.add_argument('--out',required=True); b=q.parse_args(a.args)
         src=Path(b.source); out=Path(b.out)

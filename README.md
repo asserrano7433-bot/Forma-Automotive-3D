@@ -1,13 +1,69 @@
-# Forma Automotive 3D — v2.8.1
+# Forma Automotive 3D — V5 Dev26
 
-Local automotive photo-to-3D reconstruction and GLB inspection, repair and material editing.
+**Development preview (5.0.0.dev26).** Local automotive photo-to-3D reconstruction, GLB inspection, repair and material editing. Automated tests do not certify reconstruction accuracy or native device compatibility.
 
 ## Project navigation
 
-- [Repository guide](docs/REPOSITORY_GUIDE.md) — structure, branches and version policy
-- [Project status](docs/PROJECT_STATUS.md) — development progress and validation
-- [Contributing](CONTRIBUTING.md) — maintenance and testing workflow
-- [Release notes](RELEASE.md) — current and historical changes
+- [Repository guide](docs/REPOSITORY_GUIDE.md)
+- [Project status](docs/PROJECT_STATUS.md)
+- [Contributing](CONTRIBUTING.md)
+- [Release notes](RELEASE.md)
+- [Precision target](PRECISION_TARGET.md)
+- [Legacy 2.8.1 README](docs/LEGACY_V2_README.md)
+- [Original development-branch README](docs/DEV26_HISTORY.md)
+
+## Start here
+
+From a checkout of this development branch, with compatible Python (3.11 recommended for the external AI backend), Git and system dependencies installed:
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+forma doctor
+forma-gui
+```
+
+For Windows use the appropriate virtual environment activation command and desktop prerequisites. For the optional local browser interface, install with `python -m pip install '.[web]'`, run `forma-web`, then open http://127.0.0.1:8765. Keep the prototype local. AI backend setup may download model resources and requires adequate disk space. Native mobile inference, semantic reconstruction, and multi-view fusion remain incomplete.
+
+See the historical development notes below for earlier commands and limitations. Older branch names and installation commands in those notes are historical, not the current recommended installation.
+
+## Historical development notes
+
+# V4 dev2 connectivity hotfix
+NetworkX is installed as a core dependency and explicitly selected for solid mesh splitting. Fixes missing graph engine errors in Python 3.13 environments.
+
+# Forma V4 dev1 — Reference fitting prototype
+Geometry-only GUI enables bounded orthographic silhouette fitting for transparent foreground images. Ordinary opaque photos skip fitting; no automatic segmentation or semantic automotive landmarks yet. Optional --depth-map records relative depth range only, not depth-driven deformation. Eight candidate views and bounded horizontal scaling; accepted only on improved approximate silhouette IoU and closed volume. No calibrated camera or hidden-surface guarantee. Existing preview and export retained.
+
+# Dev8 live geometry preview
+The build window shows real sampled mesh geometry after backend extraction and updates after solid repair. No invented intermediate mesh; neural inference remains opaque until extraction. Automatic output names use +, +2, etc. No extra dependencies.
+
+# Solid geometry mode (3.0 dev7)
+GUI defaults to geometry only; CLI opt-in: `forma reconstruct photo.jpg --out solid.glb --geometry-only`. Removes appearance data, repairs small holes and winding, validates closed positive-volume components and rejects unresolved open geometry. Does not guarantee accurate hidden surfaces, nonintersecting components or a single fused solid. Backend still computes its normal reconstruction before stripping appearance.
+
+# Live Build Window (3.0 dev6)
+Generate opens a lightweight Tk monitor with source thumbnail, elapsed time, observed log stages, scrolling output and final status. Progress is indeterminate; no live intermediate mesh is generated. Existing final GLB preview remains available. No new dependencies.
+
+# Stability update (3.0 dev5)
+Fix Windows custom cache lookup, respect legacy cache overrides, avoid installing optional upstream Gradio in new headless setups, constrain Trimesh and isolate memory tests from host conditions. Existing Gradio installations are not removed and may still conflict. AI weights and user files are preserved. Cache eviction, persistent inference and GPU support remain pending.
+
+# GLB export repair (3.0 dev4)
+Forma tests a real GLB export before reconstruction and upgrades incompatible backend Trimesh when needed. Existing model weights are retained. The legacy upstream Trimesh pin is superseded when the export probe fails. No NumPy downgrade is required by this repair.
+
+# Storage optimization (3.0 dev3)
+Base installation remains lightweight; AI Fusion is optional. Run `forma storage` for cache and backend size auditing. Set `FORMA_CACHE` to an external directory before launch to share model storage across backend environments (existing explicit Hugging Face cache overrides are respected). The default 5 GiB cache limit is advisory, not enforced. No user files or cached weights are deleted automatically. Online weight loading checks free space; existing caches are not migrated. Dependency deduplication and GLB compression remain pending.
+
+## AI Fusion (3.0 dev2)
+Install the optional fusion extra in the Forma environment, NOT the TripoSR backend environment: `python -m pip install 'forma-automotive-3d[fusion] @ git+https://github.com/asserrano7433-bot/Forma-Automotive-3D.git@upgrade/v3.0'`. Run `forma fusion --report` or `forma fusion photo.jpg --out depth-results`. Multiple photos share one loaded model when memory permits. `--offline` uses cached weights only. Outputs are relative depth NumPy arrays, not refined GLBs. CPU default; no paid API. Actual model inference and memory benchmarks pending.
+
+# Forma 3.0 Ultimate — development preview
+
+Run `forma ultimate` for hardware diagnostics or `forma ultimate --repair` to repair an existing TripoSR environment. The headless runtime pins are provisional; Gradio may still report conflicts. Automatic resolution considers estimated available memory. Persistent model loading and Metal acceleration are not implemented in this preview.
+
+# Forma Automotive 3D — v2.9.1 (development)
+
+Local automotive photo-to-3D reconstruction and GLB inspection, repair and material editing.
 
 ## Quick start
 
@@ -16,22 +72,33 @@ Install Python 3.11, Git and Tkinter. On macOS, Homebrew can provide Python and 
 ```bash
 python3.11 -m venv ~/forma-env
 source ~/forma-env/bin/activate
-python -m pip install --upgrade "git+https://github.com/asserrano7433-bot/Forma-Automotive-3D.git@main"
+python -m pip install --upgrade "git+https://github.com/asserrano7433-bot/Forma-Automotive-3D.git@upgrade/v2.9"
 python -m pip show forma-automotive-3d
 forma-gui
 ```
 
 Choose a photo and output GLB, then click Generate. The first run prepares the external [TripoSR](https://github.com/VAST-AI-Research/TripoSR) backend and downloads model resources. Internet access, free disk space and compatible build tools are required. CPU is the default. Start with Balanced quality on an 8 GB Mac.
 
+## One-click setup (2.9 development)
+
+Run `bash install.sh --ai` on macOS/Linux or `powershell -ExecutionPolicy Bypass -File install.ps1 -AI` on Windows from a checkout. Python, Git, Tkinter and system build tools remain prerequisites. Existing installs can run `forma oneclick --yes --launch`. Use `forma oneclick --report` for hardware diagnostics without downloads. Setup retries a failed dependency command once, preserves caches and reports errors. CPU remains the default; native inference is unverified.
+
+## Performance (2.9.1)
+CPU inference defaults to at most four threads per supported numerical library, respecting existing environment overrides. GLB export streams data in 1 MiB chunks rather than loading the whole file again. Reconstruction reports elapsed time. Fast quality uses resolution 64; Balanced uses 128. No measured speedup or GPU compatibility is claimed.
+
 ## What's new
 
 - Automatic backend setup, cached weights and retry handling.
 - Backend environment backup, dependency import checks and disk preflight.
 - RAM-based quality selection and automatic preview.
+- Wheel-first dependency installation and targeted non-isolated torchmcubes builds.
+- Apple Silicon xatlas wheel preference, Homebrew build-tool discovery and CMake/Ninja checks.
+
+- Restored Pillow and corrected cross-platform installer regression tests.
 
 See [release notes](RELEASE.md) for details.
 
-The default branch contains v2.8.1; the [upgrade branch](https://github.com/asserrano7433-bot/Forma-Automotive-3D/tree/upgrade/v2.8) contains v2.8.3. Older wheel files in the repository are historical builds, not the current source version.
+The default branch contains v2.8.1; the [upgrade branch](https://github.com/asserrano7433-bot/Forma-Automotive-3D/tree/upgrade/v2.8) contains v2.8.4. Older wheel files in the repository are historical builds, not the current source version.
 
 ## Existing features and commands
 
@@ -124,3 +191,10 @@ CPU is the conservative default; speed and memory on 8 GB Macs are unverified. C
 
 ## V2.8 automatic setup
 Choose a photo and click Generate. The default backend is prepared automatically, including cached model resources. First use requires internet and substantial storage. Existing Python 3.11 environments are reused. macOS Homebrew can supply Python and libomp; Git and system compiler tools remain prerequisites. CPU inference is the default. Full native inference and macOS installation remain unverified.
+
+## Precision Automotive Edition
+
+See [precision quality target](PRECISION_TARGET.md) for acceptance criteria and current limitations.
+
+### Local browser prototype
+Install the `web` extra, run `forma-web`, then open http://127.0.0.1:8765. This is a local development interface, not a public or mobile-hosted service. Do not expose it to the internet. Native apps, authenticated remote jobs and multi-view fusion are pending.

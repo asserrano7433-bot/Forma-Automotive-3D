@@ -3,10 +3,10 @@
 This repository contains **Forma Automotive 3D**, the Python-based automotive GLB inspection, repair, material-editing, and experimental photo-reconstruction project.
 
 ## Source of truth
-- **main**: current default branch, package version **2.8.1** according to `pyproject.toml`.
+- **main**: default branch; at the time of the V5 integration, its prior package version was **2.8.1**. Check the branch's `pyproject.toml` for its current version.
 - **release/v5**: preservation branch for V5; do not overwrite or delete until V5 is validated.
 - **upgrade/v2.8**, **upgrade/v2.9**, **upgrade/v3.0**: historical/development upgrade branches. Branch naming alone does not mean a branch is release-ready.
-- **Draft PR #2**: proposed V5 Dev26 work from `upgrade/v3.0` to `main`; not ready to merge until checks and functional validation pass.
+- **PR #2**: proposed V5 Dev26 work from `upgrade/v3.0` to `main`. The integration branch contains package version **5.0.0.dev26**. Review the PR and its fresh CI before merging.
 
 ## Where things live
 | Path | Purpose |
