@@ -2,6 +2,13 @@
 
 Local automotive photo-to-3D reconstruction and GLB inspection, repair and material editing.
 
+## Project navigation
+
+- [Repository guide](docs/REPOSITORY_GUIDE.md) — structure, branches and version policy
+- [Project status](docs/PROJECT_STATUS.md) — development progress and validation
+- [Contributing](CONTRIBUTING.md) — maintenance and testing workflow
+- [Release notes](RELEASE.md) — current and historical changes
+
 ## Quick start
 
 Install Python 3.11, Git and Tkinter. On macOS, Homebrew can provide Python and matching Tkinter. Open Terminal and run:
